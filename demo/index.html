@@ -716,7 +716,15 @@
   .seat[data-full]:hover rect, .seat[data-full]:focus-visible rect { stroke: var(--ink); stroke-width: 2.5; }
   .seat-map .who { fill: var(--ink); font: 700 11px var(--font); dominant-baseline: central; }
   .seat-map .who.need { fill: var(--red); }
-  .chart-inner { position: relative; min-width: 560px; max-width: 820px; margin: 0 auto; padding: 10px; border: 2px solid #111; border-radius: 14px; }
+  .chart-inner { position: relative; width: calc(var(--z, 1) * clamp(560px, 100%, 820px)); margin: 0 auto; padding: 10px; border: 2px solid #111; border-radius: 14px; }
+  .chart-inner .seat-map { max-width: none; }
+  .chart-h { align-items: center; }
+  .chart-t { display: flex; flex-direction: column; gap: 2px; }
+  .zoom { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 1px solid #d3e0ec; border-radius: 999px; background: var(--white); }
+  .zoom button { min-width: 40px; height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--blue-soft); color: var(--blue-dark);
+                 font: 700 20px/1 var(--font); cursor: pointer; }
+  .zoom .zoom-lvl { min-width: 64px; background: none; font-size: 14px; }
+  .zoom button:disabled { opacity: .35; cursor: default; }
   .chart-inner .seat-map { min-width: 0; }
   .seat.picked rect { stroke: var(--ink); stroke-width: 3; }
   /* the bubble: a small card by the tapped seat */
@@ -2696,8 +2704,9 @@ function seatingChartHTML(all) {
     const counts = [m.chairs ? `${taken("c")} of ${m.chairs} chairs` : "", m.daybeds ? `${taken("d")} of ${m.daybeds} day beds` : ""].filter(Boolean).join(" · ");
     return `<div class="sr-sec"><h4>Section ${esc(m.section)}<span>${counts}</span></h4>${parties.length ? parties.map(e => row(e, seatLine(e))).join("") : `<div class="sr-empty">Nobody yet</div>`}</div>`;
   }).join("") + (off.length ? `<div class="sr-sec sr-off"><h4>Not on the chart<span>${off.length}</span></h4>${off.map(o => row(o.e, o.why)).join("")}</div>` : "");
-  return `<section class="chart-card" id="seatChart" aria-label="Seating chart"><div class="chart-h"><b>Seating chart · Main pool</b><span>Tap a filled seat to see who's there</span></div>
-    <div class="chart-wrap"><div class="chart-inner">${svg}${chartPop ? seatPopHTML(chartPop, occ.get(chartPop), byKey) : ""}</div></div>${key}<div class="sec-roster">${secs}</div></section>`;
+  return `<section class="chart-card" id="seatChart" aria-label="Seating chart"><div class="chart-h"><div class="chart-t"><b>Seating chart · Main pool</b>
+      <span>Tap a filled seat to see who's there</span></div>${zoomHTML()}</div>
+    <div class="chart-wrap"><div class="chart-inner" style="--z: ${chartZoom}">${svg}${chartPop ? seatPopHTML(chartPop, occ.get(chartPop), byKey) : ""}</div></div>${key}<div class="sec-roster">${secs}</div></section>`;
 }
 // Tapping a taken seat opens a small card next to it (a "bubble"): who's there, their seat, a celebration or a need,
 // and their saved preferences, with Show details for everything. Tapping outside it, the ×, or Escape closes it.
@@ -2762,6 +2771,30 @@ function openSeatPop(sid) {
 function closeSeatPop() { if (!chartPop) return; const sid = chartPop; chartPop = null; renderHere();
   const seat = document.querySelector(`#seatChart [data-sid="${sid}"]`); if (seat) seat.focus({ preventScroll: true }); }
 addEventListener("resize", () => { if (chartPop) placeSeatPop(); });
+// Zoom: − and + step through ZOOMS; the middle button shows the level and goes back to 100% (the chart fitting the
+// page). Zooming in makes the seats and their numbers bigger and the map scrolls sideways inside its outline, kept
+// centered on the same spot. Each tablet remembers its zoom.
+const ZOOMS = [.5, .75, 1, 1.25, 1.5, 2, 2.5, 3];
+let chartZoom = 1;
+try { const z = Number(store.getItem("gb-chart-zoom")); if (ZOOMS.includes(z)) chartZoom = z; } catch (e) {}
+const zoomHTML = () => { const i = ZOOMS.indexOf(chartZoom);
+  return `<div class="zoom" role="group" aria-label="Zoom the chart">
+    <button type="button" data-zoom="-1" aria-label="Zoom out"${i <= 0 ? " disabled" : ""}>−</button>
+    <button type="button" data-zoom="0" class="zoom-lvl" aria-label="Zoom ${Math.round(chartZoom * 100)}%. Back to 100%">${Math.round(chartZoom * 100)}%</button>
+    <button type="button" data-zoom="1" aria-label="Zoom in"${i >= ZOOMS.length - 1 ? " disabled" : ""}>+</button></div>`; };
+function zoomChart(dir) {
+  const i = ZOOMS.indexOf(chartZoom), next = dir === 0 ? 1 : ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + dir))];
+  if (next === chartZoom) return;
+  const wrap = document.querySelector("#seatChart .chart-wrap"), inner = wrap && wrap.querySelector(".chart-inner");
+  const mid = wrap && wrap.scrollWidth ? (wrap.scrollLeft + wrap.clientWidth / 2) / wrap.scrollWidth : .5;   // the spot in view
+  chartZoom = next;
+  try { store.setItem("gb-chart-zoom", String(next)); } catch (e) {}
+  if (!inner) return;
+  inner.style.setProperty("--z", next);
+  wrap.scrollLeft = mid * wrap.scrollWidth - wrap.clientWidth / 2;
+  document.querySelector("#seatChart .zoom").outerHTML = zoomHTML();
+  if (chartPop) placeSeatPop();
+}
 // Here now shows who's here as a list (the cards) or on the seating chart; each tablet remembers its choice.
 let hereMode = "list";
 try { if (store.getItem("gb-here-mode") === "chart") hereMode = "chart"; } catch (e) {}
@@ -3693,6 +3726,7 @@ for (const id of ["checkin", "brief", "hereView", "dashView"]) document.getEleme
   }
   const gt = e.target.closest("[data-goto]"); if (gt) { goView(gt.dataset.goto); return; }
   const hm = e.target.closest("[data-heremode]"); if (hm) { setHereMode(hm.dataset.heremode); return; }
+  const zm = e.target.closest("[data-zoom]"); if (zm) { zoomChart(Number(zm.dataset.zoom)); return; }
   const sp = e.target.closest("[data-pop]"); if (sp) { openSeatPop(sp.dataset.pop); return; }
   const pfull = e.target.closest("[data-popfull]"); if (pfull) { chartPop = null; renderHere(); openGuest(pfull.dataset.popfull); return; }
   if (e.target.closest("[data-popclose]")) { closeSeatPop(); return; }

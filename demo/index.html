@@ -2430,13 +2430,14 @@ function departedHTML() {
 // Pool Number: the chairs entered for everyone checked in now (departed guests don't count). It is worked out from the
 // check-ins each time Here now is drawn, so it follows every check-in, seat change, departure and other tablet's update.
 // The main pool's sections, from the pool chart (docs/pool-chart.md). Section 5 is a row of 20 chairs along the back
-// and, in front of them, a row of 9 day beds (DB1-9), all across the top. In front of those, Section 3's chairs (left)
+// and, in front of them, 9 day beds (DB1-9) in two groups: 4 over Section 3 and 5 over Section 4, with the same gap
+// between them as between those sections' chairs. In front of those, Section 3's chairs (left)
 // and Section 4's (right) face the pool. Sections 2 and 1 run down the left side, 3 day beds each on the outside,
 // behind the chairs; their chairs and day beds count up from the bottom (chair 1 and DB1 are the lowest).
 // Along the top, chairs and day beds count left to right. Change the counts here and everything follows: Pool
 // Number, the occupancy circle and the seating chart.
 const POOL_MAP = [
-  { section: "5", side: "back", chairs: 20, daybeds: 9 },
+  { section: "5", side: "back", chairs: 20, daybeds: 9, bedGroups: [4, 5] },
   { section: "3", side: "top", chairs: 8 },
   { section: "4", side: "top", chairs: 8 },
   { section: "2", side: "left", chairs: 8, daybeds: 3, countUp: true },
@@ -2530,8 +2531,16 @@ function seatLayout() {
     secLabels.push({ text: "Section " + s.section, x: LEFT - 12, y: y + CD / 2 + 5, anchor: "end" });
     y += CD + 26;
     if (s.daybeds) {
-      const bw = (topW - DB_GAP * (s.daybeds - 1)) / s.daybeds;
-      for (let n = 1; n <= s.daybeds; n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "top", x: LEFT + (n - 1) * (bw + DB_GAP), y, w: bw, h: DB_H });
+      // One row across the top, or (bedGroups) one group over each front section's chairs, numbered on from group to group.
+      const inset = tops.length ? (secW / tops[0].chairs - Math.min(secW / tops[0].chairs - 6, 34)) / 2 : 0;   // chairs' side margin
+      const groups = s.bedGroups && s.bedGroups.length === tops.length
+        ? s.bedGroups.map((count, i) => ({ count, x0: LEFT + i * (secW + WALK) + inset, w: secW - 2 * inset }))
+        : [{ count: s.daybeds, x0: LEFT, w: topW }];
+      let n = 1;
+      for (const g of groups) {
+        const bw = (g.w - DB_GAP * (g.count - 1)) / g.count;
+        for (let j = 0; j < g.count; j++, n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "top", x: g.x0 + j * (bw + DB_GAP), y, w: bw, h: DB_H });
+      }
       secLabels.push({ text: "Section " + s.section, sub: "day beds", x: LEFT - 12, y: y + 18, anchor: "end" });
       y += DB_H + 10;
     }

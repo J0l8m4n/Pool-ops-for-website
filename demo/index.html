@@ -671,10 +671,8 @@
   .pool-ring { position: relative; flex: none; width: 84px; height: 84px; }
   .pool-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
   .pool-ring circle { fill: none; stroke-width: 3.4; }
-  .pool-ring .trk { stroke: var(--pool-line); }
-  .pool-ring .val { stroke: var(--pool); stroke-linecap: round; }
-  .pool-ring.busy .trk { stroke: #f3e0bd; } .pool-ring.busy .val { stroke: #c27803; }
-  .pool-ring.full .trk { stroke: var(--danger-line); } .pool-ring.full .val { stroke: var(--red); }
+  .pool-ring .trk { stroke: var(--ring-trk, var(--pool-line)); }
+  .pool-ring .val { stroke: var(--ring, var(--pool)); stroke-linecap: round; }
   .pool-pct { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .pool-pct strong { font: 800 20px/1 var(--font-head); color: var(--ink); font-variant-numeric: tabular-nums; }
   .pool-ring.full .pool-pct strong { font-size: 17px; }   /* 100% and over: three digits */
@@ -717,6 +715,36 @@
   .seat[data-full]:hover rect, .seat[data-full]:focus-visible rect { stroke: var(--ink); stroke-width: 2.5; }
   .seat-map .who { fill: var(--ink); font: 700 11px var(--font); dominant-baseline: central; }
   .seat-map .who.need { fill: var(--red); }
+  .chart-inner { position: relative; min-width: 560px; max-width: 820px; margin: 0 auto; }
+  .chart-inner .seat-map { min-width: 0; }
+  .seat.picked rect { stroke: var(--ink); stroke-width: 3; }
+  /* the bubble: a small card by the tapped seat */
+  .seat-pop { position: absolute; z-index: 5; width: 300px; max-width: calc(100% - 12px); padding: 12px 14px 14px; background: var(--white);
+              border: 1px solid #c9d8e6; border-radius: 14px; box-shadow: 0 10px 30px rgba(22, 60, 96, .22), 0 2px 6px rgba(22, 60, 96, .12); }
+  .seat-pop::before { content: ""; position: absolute; left: calc(var(--arrow, 50%) - 8px); top: -8px; width: 14px; height: 14px; background: var(--white);
+                      border-left: 1px solid #c9d8e6; border-top: 1px solid #c9d8e6; transform: rotate(45deg); }
+  .seat-pop.above::before { top: auto; bottom: -8px; transform: rotate(225deg); }
+  .sp-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--blue-soft);
+          color: var(--blue-dark); font-size: 18px; line-height: 1; cursor: pointer; }
+  .sp-where { margin: 0 40px 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+  .sp-party + .sp-party { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #d3e0ec; }
+  .sp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding-right: 30px; }
+  .sp-name { font: 700 18px/1.2 var(--font-head); color: var(--ink); }
+  .sp-head .g-room { margin-top: 0; }
+  .sp-seat { margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .sp-need { margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--red); }
+  .seat-pop .pills { margin-top: 8px; }
+  .pill.celeb { background: #fdf2cc; color: #7a5600; border: 1px solid #f2c94c; }
+  .sp-cel { margin-top: 6px; font-size: 13px; color: #7a5600; }
+  .sp-prefs { margin-top: 10px; padding: 8px 10px; background: var(--pool-soft); border-radius: 10px; font-size: 14px; color: var(--ink); }
+  .sp-prefs .sp-h { margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--blue-dark); }
+  .sp-prefs div + div:not(.sp-h) { margin-top: 3px; }
+  .sp-prefs span { font-weight: 650; color: var(--muted); }
+  .sp-prefs .sp-fu, .sp-prefs .sp-fu span { color: var(--warn-ink); }
+  .sp-more-n { font-size: 13px; color: var(--blue-dark); }
+  .sp-none { color: var(--muted); }
+  .sp-more { display: block; width: 100%; margin-top: 10px; padding: 11px 14px; border: 0; border-radius: 999px; background: var(--blue); color: #fff;
+             font: 700 15px/1 var(--font); cursor: pointer; }
   .chart-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
   .chart-key i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 4px; vertical-align: -2px; }
   .chart-key .k-open { background: #eef3f8; box-shadow: inset 0 0 0 1px #c6d5e3; }
@@ -2444,15 +2472,29 @@ function poolNumberHTML(all) {
       · ${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
       ? ` · <span class="pool-miss">${missing} with no chairs or day beds entered</span>` : ""}</small></div>${occupancyRing(chairs, beds)}</div>`;
 }
-// The occupancy circle beside Pool Number: the share of the main pool's 52 chairs and 15 day beds in use, together.
-// Pool blue while there's room, amber from 80%, red when full, or when either the chairs or the day beds are over.
-// Past 100% the circle stays closed and the figure says how far over.
+// The circle's color follows how full the pool is: green up to 29%, then blending through yellow (50%) and orange (75%)
+// to red at 100%. Each stop is [percent, [hue, saturation, lightness]]; the track behind the arc is a light tint of it.
+const RING_STOPS = [[29, [140, 55, 36]], [50, [45, 92, 45]], [75, [24, 88, 48]], [100, [4, 72, 44]]];
+function ringColor(pct) {
+  const p = Math.max(0, Math.min(100, pct));
+  let c = RING_STOPS[0][1];
+  for (let i = 1; i < RING_STOPS.length && p > RING_STOPS[i - 1][0]; i++) {
+    const [p0, c0] = RING_STOPS[i - 1], [p1, c1] = RING_STOPS[i], t = Math.min(1, (p - p0) / (p1 - p0));
+    c = c0.map((v, j) => v + (c1[j] - v) * t);
+  }
+  const [h, sat, l] = c.map(v => Math.round(v));
+  return { stroke: `hsl(${h}, ${sat}%, ${l}%)`, track: `hsl(${h}, ${Math.round(sat * .55)}%, 89%)` };
+}
+// The occupancy circle beside Pool Number: the share of the main pool's 52 chairs and 15 day beds in use, together,
+// colored by ringColor; red when full, or when either the chairs or the day beds are over. Past 100% the circle stays
+// closed and the figure says how far over.
 function occupancyRing(chairs, beds = 0) {
   const cap = POOL_CHAIRS + POOL_DAYBEDS, pct = Math.round((chairs + beds) / cap * 100);
   const lvl = pct >= 100 || chairs > POOL_CHAIRS || beds > POOL_DAYBEDS ? "full" : pct >= 80 ? "busy" : "ok";
+  const col = ringColor(lvl === "full" ? 100 : pct);
   const arc = pct <= 0 ? "" : pct >= 100 ? `<circle class="val" cx="18" cy="18" r="15.9155"/>`
     : `<circle class="val" cx="18" cy="18" r="15.9155" stroke-dasharray="${pct} 100"/>`;
-  return `<div class="pool-ring ${lvl}" id="poolRing" role="img" title="${chairs} of ${POOL_CHAIRS} chairs and ${beds} of ${POOL_DAYBEDS} day beds taken"
+  return `<div class="pool-ring ${lvl}" id="poolRing" style="--ring: ${col.stroke}; --ring-trk: ${col.track}" role="img" title="${chairs} of ${POOL_CHAIRS} chairs and ${beds} of ${POOL_DAYBEDS} day beds taken"
     aria-label="Pool occupancy: ${pct}% of ${POOL_CHAIRS} chairs and ${POOL_DAYBEDS} day beds (${chairs} chairs and ${beds} day beds taken)"><svg viewBox="0 0 36 36" aria-hidden="true">
     <circle class="trk" cx="18" cy="18" r="15.9155"/>${arc}</svg><div class="pool-pct" aria-hidden="true"><strong>${pct}%</strong></div></div>`;
 }
@@ -2559,9 +2601,11 @@ function seatingChartHTML(all) {
   const who = e => { const g = byKey.get(e.key); return { last: shortLast(e, g), room: roomShort(e, g), full: g ? guestPerson(g) : firstLast(e.name) }; };
   const fits = (t, w, px = 11) => t.length * px * .6 <= w;           // a rough width for the chart's text
   const seatName = st => st.kind === "d" ? "DB" + st.n : "Chair " + st.n;
+  const picked = new Set(chartPop && occ.has(chartPop) ? occ.get(chartPop) : []);
+  if (chartPop && !picked.size) chartPop = null;                       // the party left or moved: close the bubble
   const seats = L.seats.map(st => {
     const list = occ.get(st.id) || [], e = list[0];
-    const cls = !e ? "s-open" : list.length > 1 ? "s-two" : e.need ? "s-need" : "s-in";
+    const cls = (!e ? "s-open" : list.length > 1 ? "s-two" : e.need ? "s-need" : "s-in") + (list.some(x => picked.has(x)) ? " picked" : "");
     const tip = `Section ${st.section}, ${seatName(st)}: ` + (e ? list.map(x => `${who(x).full}, ${who(x).room}${x.need ? `, needs ${x.need.what}` : ""}`).join(" and also ") : "open");
     const cx = st.x + st.w / 2, cy = st.y + st.h / 2;
     let inner = `<text x="${cx}" y="${cy}">${st.kind === "d" ? "DB" + st.n : st.n}</text>`;
@@ -2569,7 +2613,7 @@ function seatingChartHTML(all) {
       const nm = list.length > 1 ? "Two parties" : who(e).last;
       inner = `<text x="${cx}" y="${st.y + 15}">DB${st.n}</text>` + (fits(nm, st.w - 6, 10) ? `<text class="nm" x="${cx}" y="${st.y + 32}">${esc(nm)}</text>` : "");
     }
-    return `<g class="seat ${cls}" data-sid="${st.id}"${e ? ` data-full="${esc(e.key)}" tabindex="0" role="button" aria-label="${esc(tip)}"` : ` aria-hidden="true"`}><title>${esc(tip)}</title>
+    return `<g class="seat ${cls}" data-sid="${st.id}"${e ? ` data-pop="${st.id}" data-key="${esc(e.key)}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(tip)}"` : ` aria-hidden="true"`}><title>${esc(tip)}</title>
       <rect x="${st.x}" y="${st.y}" width="${st.w}" height="${st.h}" rx="${st.kind === "d" ? 7 : 5}"/>${inner}</g>`;
   }).join("");
   // Names: under each party's run of chairs along the top (where the name fits), beside them down the left side.
@@ -2617,14 +2661,75 @@ function seatingChartHTML(all) {
     return `<div class="sr-sec"><h4>Section ${esc(m.section)}<span>${counts}</span></h4>${parties.length ? parties.map(e => row(e, seatLine(e))).join("") : `<div class="sr-empty">Nobody yet</div>`}</div>`;
   }).join("") + (off.length ? `<div class="sr-sec sr-off"><h4>Not on the chart<span>${off.length}</span></h4>${off.map(o => row(o.e, o.why)).join("")}</div>` : "");
   return `<section class="chart-card" id="seatChart" aria-label="Seating chart"><div class="chart-h"><b>Seating chart · Main pool</b><span>Tap a filled seat to see who's there</span></div>
-    <div class="chart-wrap">${svg}</div>${key}<div class="sec-roster">${secs}</div></section>`;
+    <div class="chart-wrap"><div class="chart-inner">${svg}${chartPop ? seatPopHTML(chartPop, occ.get(chartPop), byKey) : ""}</div></div>${key}<div class="sec-roster">${secs}</div></section>`;
 }
+// Tapping a taken seat opens a small card next to it (a "bubble"): who's there, their seat, a celebration or a need,
+// and their saved preferences, with Show details for everything. Tapping outside it, the ×, or Escape closes it.
+let chartPop = null;                                   // the seat id the bubble is open for
+const SP_LINES = 5;                                    // preference lines in the bubble; the rest are in Show details
+function seatPopHTML(sid, list, byKey) {
+  const st = seatLayout().seats.find(x => x.id === sid);
+  const parties = list.map(e => {
+    const g = byKey.get(e.key), fam = g ? gbMatch(g) : (e.gb ? findFam(e.gb) : null);
+    const tags = [];
+    if (g && g.vipCode) tags.push(`<span class="pill vip">VIP ${esc(g.vipCode)}</span>`);
+    if (celebrating(g)) tags.push('<span class="pill celeb">Celebration</span>');
+    if ((g && (g.notes || []).some(n => WARNING.test(n))) || famWarnings(fam).length) tags.push('<span class="pill warnf">Warning on file</span>');
+    const cel = g ? (g.notes || []).filter(n => CELEB.test(n) && !WARNING.test(n)) : [];
+    const prefs = [];
+    if (fam) {
+      PREF_KEYS.forEach(([k, l]) => { if (fam[k]) prefs.push(["", l, fam[k]]); });
+      (fam.members || []).forEach(m => {
+        const like = [m.drink && "drinks " + m.drink, m.food && "food: " + m.food, m.likes && "likes " + m.likes].filter(Boolean).join(" · ");
+        if (like) prefs.push(["", m.name, like]);
+        if (m.followUp && !WARNING.test(m.followUp)) prefs.push(["sp-fu", "Follow up · " + m.name, m.followUp]);
+      });
+    }
+    return `<div class="sp-party">
+      <div class="sp-head"><b class="sp-name">${esc(g ? guestPerson(g) : firstLast(e.name))}</b><span class="g-room${g && g.src === "res" ? " res" : ""}">${esc(g ? roomLabel(g) : e.room)}</span></div>
+      <div class="sp-seat">${esc([seatText(e.seat), e.party].filter(Boolean).join(" · "))}</div>
+      ${e.need ? `<div class="sp-need">Needs ${esc(e.need.what)} · since ${esc(tStr(e.need.at))}</div>` : ""}
+      ${tags.length ? `<div class="pills">${tags.join("")}</div>` : ""}
+      ${cel.length ? `<div class="sp-cel">${cel.map(esc).join("<br>")}</div>` : ""}
+      <div class="sp-prefs"><div class="sp-h">Preferences</div>${prefs.length
+        ? prefs.slice(0, SP_LINES).map(([c, l, v]) => `<div${c ? ` class="${c}"` : ""}><span>${esc(l)}:</span> ${esc(v)}</div>`).join("")
+          + (prefs.length > SP_LINES ? `<div class="sp-more-n">+${prefs.length - SP_LINES} more in Show details</div>` : "")
+        : `<div class="sp-none">No preferences saved yet.</div>`}</div>
+      <button type="button" class="sp-more" data-popfull="${esc(e.key)}">Show details</button></div>`;
+  }).join("");
+  return `<div class="seat-pop" id="seatPop" role="dialog" aria-label="Section ${esc(st.section)}, ${st.kind === "d" ? "DB" + st.n : "Chair " + st.n}">
+    <button type="button" class="sp-x" data-popclose aria-label="Close">×</button>
+    <div class="sp-where">Section ${esc(st.section)} · ${st.kind === "d" ? "DB" + st.n : "Chair " + st.n}${list.length > 1 ? " · entered for two parties" : ""}</div>${parties}</div>`;
+}
+// Puts the bubble under the seat (or above it near the bottom), kept inside the chart, with its arrow on the seat.
+function placeSeatPop() {
+  const pop = document.getElementById("seatPop"), seat = pop && document.querySelector(`#seatChart [data-sid="${chartPop}"]`);
+  if (!pop || !seat) return;
+  const box = pop.parentElement.getBoundingClientRect(), sb = seat.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const cx = sb.left - box.left + sb.width / 2;
+  const left = Math.max(6, Math.min(cx - pw / 2, box.width - pw - 6));
+  let top = sb.bottom - box.top + 12, above = false;
+  if (top + ph > box.height - 4 && sb.top - box.top - ph - 12 >= 4) { top = sb.top - box.top - ph - 12; above = true; }
+  else if (top + ph > box.height - 4) top = box.height - ph - 4;                // no room either way: keep it inside
+  pop.style.left = left + "px"; pop.style.top = Math.max(4, top) + "px";
+  pop.classList.toggle("above", above);
+  pop.style.setProperty("--arrow", Math.max(14, Math.min(cx - left, pw - 14)) + "px");
+}
+function openSeatPop(sid) {
+  chartPop = chartPop === sid ? null : sid;
+  renderHere();
+  const pop = document.getElementById("seatPop");
+  if (pop) pop.querySelector(".sp-more").focus({ preventScroll: true });
+}
+function closeSeatPop() { if (!chartPop) return; const sid = chartPop; chartPop = null; renderHere();
+  const seat = document.querySelector(`#seatChart [data-sid="${sid}"]`); if (seat) seat.focus({ preventScroll: true }); }
+addEventListener("resize", () => { if (chartPop) placeSeatPop(); });
 // Here now shows who's here as a list (the cards) or on the seating chart; each tablet remembers its choice.
 let hereMode = "list";
 try { if (store.getItem("gb-here-mode") === "chart") hereMode = "chart"; } catch (e) {}
 const hereModeHTML = () => `<div class="here-mode" role="group" aria-label="Show who's here as">${[["list", "List"], ["chart", "Seating chart"]].map(([m, t]) =>
   `<button type="button" class="hm-btn${hereMode === m ? " on" : ""}" data-heremode="${m}" aria-pressed="${hereMode === m}">${t}</button>`).join("")}</div>`;
-function setHereMode(m) { hereMode = m === "chart" ? "chart" : "list"; try { store.setItem("gb-here-mode", hereMode); } catch (e) {} renderHere(); }
+function setHereMode(m) { hereMode = m === "chart" ? "chart" : "list"; chartPop = null; try { store.setItem("gb-here-mode", hereMode); } catch (e) {} renderHere(); }
 function renderHere() {
   noteNewCheckins();
   const all = hereNow(), needN = all.filter(e => e.need).length, anyToday = Object.keys(CHECKINS).length;
@@ -2635,6 +2740,7 @@ function renderHere() {
       : anyToday ? `<div class="ci-hint">Everyone checked in today has departed.</div>`
       : `<div class="ci-hint">Nobody is checked in yet today.<div class="acts" style="max-width:300px;margin:10px auto 0"><button class="act solid" data-goto="checkin">Find a guest to check in</button></div></div>`);
   document.getElementById("hereMain").innerHTML = poolNumberHTML(all) + hereModeHTML() + body + (anyToday ? departedHTML() : "");
+  if (hereMode === "chart" && chartPop) placeSeatPop();
   renderChecklist();
 }
 // Depart (the red button): the guest left the pool. The check-in stays as today's record, with the time they left.
@@ -3486,8 +3592,9 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !sheetBg.hidden) { e.preventDefault(); closeSheet(); return; }
   const hx = e.target.closest && e.target.closest("[data-hexpand]");
   if (hx && e.target === hx && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleHere(hx.dataset.hexpand); return; }
-  const st = e.target.closest && e.target.closest("g[data-full]");             // a taken seat on the seating chart
-  if (st && e.target === st && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openGuest(st.dataset.full); return; }
+  if (e.key === "Escape" && chartPop) { e.preventDefault(); closeSeatPop(); return; }
+  const st = e.target.closest && e.target.closest("g[data-pop]");              // a taken seat on the seating chart
+  if (st && e.target === st && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSeatPop(st.dataset.pop); return; }
   const ex = e.target.closest && e.target.closest("[data-expand]");
   if (ex && e.target === ex && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCard(ex.dataset.expand); return; }
   const card = e.target.closest && e.target.closest("[data-open]");
@@ -3548,6 +3655,10 @@ for (const id of ["checkin", "brief", "hereView", "dashView"]) document.getEleme
   }
   const gt = e.target.closest("[data-goto]"); if (gt) { goView(gt.dataset.goto); return; }
   const hm = e.target.closest("[data-heremode]"); if (hm) { setHereMode(hm.dataset.heremode); return; }
+  const sp = e.target.closest("[data-pop]"); if (sp) { openSeatPop(sp.dataset.pop); return; }
+  const pfull = e.target.closest("[data-popfull]"); if (pfull) { chartPop = null; renderHere(); openGuest(pfull.dataset.popfull); return; }
+  if (e.target.closest("[data-popclose]")) { closeSeatPop(); return; }
+  if (chartPop && !e.target.closest("#seatPop")) { closeSeatPop(); if (!e.target.closest("button, a, [data-full]")) return; }   // tapped elsewhere
   const of = e.target.closest("[data-openfam]"); if (of) { openFamily(of.dataset.openfam); return; }
   const pf = e.target.closest("[data-prefs]"); if (pf) { editPrefs(pf.dataset.prefs); return; }
   const full = e.target.closest("[data-full]"); if (full) { openGuest(full.dataset.full); return; }

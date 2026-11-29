@@ -701,7 +701,8 @@
   .chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .seat-map { display: block; width: 100%; min-width: 560px; max-width: 820px; height: auto; margin: 0 auto; font-family: var(--font); }
   .seat-map .pool { fill: var(--water); stroke: var(--pool-line); stroke-width: 2; }
-  .seat-map .pool-lbl { fill: #a9cfdc; font: 800 26px var(--font-head); letter-spacing: .12em; text-anchor: middle; dominant-baseline: central; }
+  .seat-map .pool-step { fill: none; stroke: var(--pool-line); stroke-width: 1.5; }
+  .seat-map .pool-lbl { fill: #a9cfdc; font: 800 24px var(--font-head); letter-spacing: .12em; text-anchor: middle; dominant-baseline: central; }
   .seat-map .sec-lbl { fill: var(--ink); font: 700 14px var(--font-head); }
   .seat-map .sec-lbl .sub { fill: var(--muted); font: 500 12px var(--font); }
   .seat rect { fill: #eef3f8; stroke: #c6d5e3; stroke-width: 1; }
@@ -2569,11 +2570,36 @@ function seatLayout() {
     y += span + GAP;
   }
   const H = Math.max(y - GAP, TOP + 300) + PAD;
-  const IN_X = 64, IN_TOP = 46, IN_BOTTOM = 40;           // the pool sits inside the seats, with deck around it
+  const IN_X = 64, IN_TOP = 46, IN_BOTTOM = 30;           // the deck inside the seats, where the pool is drawn
   seatGeo = { W: LEFT + topW + PAD, H, seats, secLabels,
     pool: { x: LEFT + IN_X, y: TOP + IN_TOP, w: topW - 2 * IN_X, h: H - PAD - TOP - IN_TOP - IN_BOTTOM },
     leftNameX: 62 + CD + 8, leftNameW: LEFT - 12 - (62 + CD + 8) };
   return seatGeo;
+}
+// The main pool's outline, from an aerial photo: a long pool standing top to bottom, with rounded corners, a rounded
+// bulge with steps on each long side a little above the middle, and another at the far (bottom) end. It is drawn
+// centered on the deck box (box) and as tall as it, a little wider than the real pool so the label fits. Returns the
+// outline, the step lines inside each bulge, and the center.
+function poolShape(box) {
+  const r = n => Math.round(n * 10) / 10;
+  const bottomDepth = box.h * .09;
+  const L = box.h - bottomDepth, W = Math.min(L * .42, box.w * .6), cx = box.x + box.w / 2;
+  const x0 = cx - W / 2, x1 = cx + W / 2, y0 = box.y, y1 = y0 + L;
+  const c = W * .16;                                   // corner radius
+  const yL = y0 + L * .47, s = L * .1, d = W * .3;    // the side bulges: middle, half their length, how far out
+  const sb = W * .3;                                   // the end bulge: half its width (bottomDepth deep)
+  const outline = `M${r(x0 + c)} ${r(y0)}H${r(x1 - c)}A${r(c)} ${r(c)} 0 0 1 ${r(x1)} ${r(y0 + c)}V${r(yL - s)}`
+    + `A${r(d)} ${r(s)} 0 0 1 ${r(x1)} ${r(yL + s)}V${r(y1 - c)}A${r(c)} ${r(c)} 0 0 1 ${r(x1 - c)} ${r(y1)}`
+    + `H${r(cx + sb)}A${r(sb)} ${r(bottomDepth)} 0 0 1 ${r(cx - sb)} ${r(y1)}H${r(x0 + c)}`
+    + `A${r(c)} ${r(c)} 0 0 1 ${r(x0)} ${r(y1 - c)}V${r(yL + s)}A${r(d)} ${r(s)} 0 0 1 ${r(x0)} ${r(yL - s)}V${r(y0 + c)}`
+    + `A${r(c)} ${r(c)} 0 0 1 ${r(x0 + c)} ${r(y0)}Z`;
+  const steps = [];
+  for (const k of [9, 18]) {                           // two steps inside each bulge
+    steps.push(`M${r(x1)} ${r(yL - s + k)}A${r(d - k)} ${r(s - k)} 0 0 1 ${r(x1)} ${r(yL + s - k)}`);
+    steps.push(`M${r(x0)} ${r(yL + s - k)}A${r(d - k)} ${r(s - k)} 0 0 1 ${r(x0)} ${r(yL - s + k)}`);
+    steps.push(`M${r(cx + sb - k)} ${r(y1)}A${r(sb - k)} ${r(bottomDepth - k)} 0 0 1 ${r(cx - sb + k)} ${r(y1)}`);
+  }
+  return { d: outline, steps, cx: r(cx), cy: r(y0 + L * .72) };            // the label goes below the side bulges
 }
 // Who sits where, from today's check-ins: seat id -> parties, plus the parties the chart can't place and why.
 function seatOccupancy(all) {
@@ -2640,10 +2666,10 @@ function seatingChartHTML(all) {
       if (fits(t, L.leftNameW)) names.push(`<text class="${cls}" x="${L.leftNameX}" y="${(y0 + y1) / 2}" text-anchor="start">${esc(t)}</text>`);
     }
   }
-  const p = L.pool;
+  const p = L.pool, shape = poolShape(p);
   const svg = `<svg class="seat-map" viewBox="0 0 ${L.W} ${L.H}" role="group" aria-label="Seating chart of the main pool: tap a filled seat to see who's there">
-    <rect class="pool" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="28"/>
-    <text class="pool-lbl" x="${p.x + p.w / 2}" y="${p.y + p.h / 2}">MAIN POOL</text>
+    <path class="pool" d="${shape.d}"/>${shape.steps.map(d => `<path class="pool-step" d="${d}"/>`).join("")}
+    <text class="pool-lbl" x="${shape.cx}" y="${shape.cy - 15}">MAIN</text><text class="pool-lbl" x="${shape.cx}" y="${shape.cy + 15}">POOL</text>
     ${L.secLabels.map(l => `<text class="sec-lbl" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${esc(l.text)}${l.sub ? `<tspan class="sub" x="${l.x}" dy="16">${esc(l.sub)}</tspan>` : ""}</text>`).join("")}
     ${seats}${names.join("")}</svg>`;
   const two = [...occ.values()].some(l => l.length > 1);

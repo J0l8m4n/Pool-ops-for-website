@@ -2398,15 +2398,15 @@ function departedHTML() {
 // The main pool's sections, from the pool chart (docs/pool-chart.md). Section 5 is a row of 20 chairs along the back
 // and, in front of them, a row of 9 day beds (DB1-9), all across the top. In front of those, Section 3's chairs (left)
 // and Section 4's (right) face the pool. Sections 2 and 1 run down the left side, 3 day beds each on the outside,
-// behind the chairs; their chairs count up from the bottom (chair 1 is the lowest), their day beds from the top.
+// behind the chairs; their chairs and day beds count up from the bottom (chair 1 and DB1 are the lowest).
 // Along the top, chairs and day beds count left to right. Change the counts here and everything follows: Pool
 // Number, the occupancy circle and the seating chart.
 const POOL_MAP = [
   { section: "5", side: "back", chairs: 20, daybeds: 9 },
   { section: "3", side: "top", chairs: 8 },
   { section: "4", side: "top", chairs: 8 },
-  { section: "2", side: "left", chairs: 8, daybeds: 3, chairsUp: true },
-  { section: "1", side: "left", chairs: 8, daybeds: 3, chairsUp: true }
+  { section: "2", side: "left", chairs: 8, daybeds: 3, countUp: true },
+  { section: "1", side: "left", chairs: 8, daybeds: 3, countUp: true }
 ];
 // What the main pool has in all; Pool Number shows how many of each are in use and open.
 const POOL_CHAIRS = POOL_MAP.reduce((n, s) => n + (s.chairs || 0), 0), POOL_DAYBEDS = POOL_MAP.reduce((n, s) => n + (s.daybeds || 0), 0);
@@ -2505,8 +2505,9 @@ function seatLayout() {
   for (const s of cols) {
     const span = Math.max((s.chairs || 0) * LP - 6, (s.daybeds || 0) * 70);
     for (let n = 1; n <= (s.chairs || 0); n++) seats.push({ id: s.section + ":c" + n, section: s.section, kind: "c", n, side: "left", x: 62,
-      y: y + (s.chairsUp ? s.chairs - n : n - 1) * LP, w: CD, h: LP - 6 });
-    for (let n = 1; n <= (s.daybeds || 0); n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "left", x: PAD, y: y + span * (n - .5) / s.daybeds - 31, w: 46, h: 62 });
+      y: y + (s.countUp ? s.chairs - n : n - 1) * LP, w: CD, h: LP - 6 });
+    for (let n = 1; n <= (s.daybeds || 0); n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "left", x: PAD,
+      y: y + span * ((s.countUp ? s.daybeds - n : n - 1) + .5) / s.daybeds - 31, w: 46, h: 62 });
     secLabels.push({ text: "Section " + s.section, x: PAD, y: y - 12, anchor: "start" });
     y += span + GAP;
   }

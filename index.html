@@ -273,6 +273,12 @@
   .fld input:focus, .fld textarea:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
   .with-now { display: flex; gap: 8px; }
   .with-now input { flex: 1; }
+  /* a box with a fixed prefix in front of what's typed (the DB box: "DB" then the day bed numbers) */
+  .with-pre { display: flex; }
+  .with-pre .pre { flex: none; display: flex; align-items: center; padding: 0 12px; font: 800 16px/1 var(--font-head, inherit); color: var(--blue-dark);
+                   background: var(--pool-soft); border: 1px solid var(--blue-line); border-right: 0; border-radius: 10px 0 0 10px; }
+  .with-pre input { flex: 1; min-width: 0; border-radius: 0 10px 10px 0; }
+  .fld.sep { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--blue-line); }
   .now { flex: none; border: 1.5px solid var(--blue); background: var(--white); color: var(--blue); font: inherit;
          font-size: 14px; font-weight: 700; border-radius: 10px; padding: 0 12px; cursor: pointer; }
   .err { color: var(--red); font-size: 14px; margin-top: 10px; }
@@ -656,12 +662,92 @@
   .gcard.here-mini.needs { border-left: 4px solid var(--red); }
   .gcard.here-mini:hover { border-color: #b9cee2; }
   /* Pool Number: the chairs entered for everyone checked in now, at the top of Here now */
-  .pool-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin: 2px 0 16px; padding: 12px 18px;
+  .pool-num { display: flex; align-items: center; gap: 12px 16px; margin: 2px 0 16px; padding: 12px 18px;
               background: var(--white); border: 1px solid #d3e0ec; border-left: 5px solid var(--pool); border-radius: 12px; box-shadow: var(--lift); }
-  .pool-num > span { font: 700 19px/1.2 var(--font-head); color: var(--ink); }
+  .pool-txt { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+  .pool-txt > span { font: 700 19px/1.2 var(--font-head); color: var(--ink); }
+  /* the occupancy circle: a thin ring on a lighter track of the same color, the percentage in the middle */
+  .pool-ring { position: relative; flex: none; width: 84px; height: 84px; }
+  .pool-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pool-ring circle { fill: none; stroke-width: 3.4; }
+  .pool-ring .trk { stroke: var(--pool-line); }
+  .pool-ring .val { stroke: var(--pool); stroke-linecap: round; }
+  .pool-ring.busy .trk { stroke: #f3e0bd; } .pool-ring.busy .val { stroke: #c27803; }
+  .pool-ring.full .trk { stroke: var(--danger-line); } .pool-ring.full .val { stroke: var(--red); }
+  .pool-pct { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .pool-pct strong { font: 800 20px/1 var(--font-head); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .pool-pct span { margin-top: 3px; font-size: 11px; line-height: 1; color: var(--muted); }
+  .pool-ring.full .pool-pct strong { font-size: 17px; }   /* 100% and over: three digits */
+  @media (max-width: 520px) { .pool-num { padding: 10px 12px 10px 14px; } .pool-ring { width: 70px; height: 70px; } .pool-pct strong { font-size: 17px; }
+    .pool-ring.full .pool-pct strong { font-size: 14px; } }
   .pool-num b { font: 800 32px/1 var(--font-head); color: var(--ink); font-variant-numeric: tabular-nums; }
   .pool-num small { flex-basis: 100%; color: var(--muted); font-size: 13px; }
   .pool-num .pool-miss { color: var(--warn-ink); font-weight: 650; }
+  .pool-num em { font: 700 20px/1 var(--font-head); font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* Here now: List or Seating chart */
+  .here-mode { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 14px; background: var(--white); border: 1px solid #d3e0ec;
+               border-radius: 999px; box-shadow: var(--lift); }
+  .hm-btn { border: 0; background: none; font: 700 14px/1 var(--font); color: var(--blue-dark); padding: 10px 18px; border-radius: 999px; cursor: pointer; }
+  .hm-btn.on { background: var(--blue); color: #fff; }
+  /* On the chart, the page is one column so the chart gets the full width: a lightning warning stays on top, the
+     hourly checklist moves below */
+  #hereView.chart-mode .here-grid { display: flex; flex-direction: column; align-items: stretch; }
+  #hereView.chart-mode .here-main { min-width: 0; }
+  #hereView.chart-mode .here-side { display: contents; }
+  #hereView.chart-mode #hereLightning { order: -1; }
+  #hereView.chart-mode #clist { order: 1; }
+  .chart-card { margin-bottom: 18px; padding: 14px 16px 16px; background: var(--white); border: 1px solid #d3e0ec; border-radius: 12px; box-shadow: var(--lift); }
+  .chart-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
+  .chart-h b { font: 700 18px/1.2 var(--font-head); color: var(--ink); }
+  .chart-h span { font-size: 13px; color: var(--muted); }
+  .chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .seat-map { display: block; width: 100%; min-width: 560px; max-width: 820px; height: auto; margin: 0 auto; font-family: var(--font); }
+  .seat-map .pool { fill: var(--water); stroke: var(--pool-line); stroke-width: 2; }
+  .seat-map .pool-lbl { fill: #a9cfdc; font: 800 34px var(--font-head); letter-spacing: .12em; text-anchor: middle; dominant-baseline: central; }
+  .seat-map .sec-lbl { fill: var(--ink); font: 700 14px var(--font-head); }
+  .seat-map .sec-lbl .sub { fill: var(--muted); font: 500 12px var(--font); }
+  .seat rect { fill: #eef3f8; stroke: #c6d5e3; stroke-width: 1; }
+  .seat text { fill: #7b8ea2; font: 600 11px var(--font); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .seat.s-in rect { fill: var(--pool); stroke: none; }
+  .seat.s-need rect { fill: var(--red); stroke: none; }
+  .seat.s-two rect { fill: #c27803; stroke: none; }
+  .seat.s-in text, .seat.s-need text, .seat.s-two text { fill: #fff; font-weight: 700; }
+  .seat .nm { font-size: 10px; font-weight: 600; }
+  .seat[data-full] { cursor: pointer; outline: none; }
+  .seat[data-full]:hover rect, .seat[data-full]:focus-visible rect { stroke: var(--ink); stroke-width: 2.5; }
+  .seat-map .who { fill: var(--ink); font: 700 11px var(--font); dominant-baseline: central; }
+  .seat-map .who.need { fill: var(--red); }
+  .chart-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .chart-key i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 4px; vertical-align: -2px; }
+  .chart-key .k-open { background: #eef3f8; box-shadow: inset 0 0 0 1px #c6d5e3; }
+  .chart-key .k-in { background: var(--pool); } .chart-key .k-need { background: var(--red); } .chart-key .k-two { background: #c27803; }
+  .sec-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 16px; }
+  .sr-sec { padding: 8px 12px 6px; border: 1px solid #e1e9f1; border-radius: 10px; }
+  .sr-sec h4 { margin: 0 0 4px; font: 700 14px/1.3 var(--font-head); color: var(--ink); }
+  .sr-sec h4 span { margin-left: 8px; font: 500 12px var(--font); color: var(--muted); }
+  .sr-row { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 0; border: 0; border-top: 1px dashed #e1e9f1;
+            background: none; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
+  .sr-sec h4 + .sr-row { border-top: 0; }
+  .sr-row .sr-seat { flex: none; color: var(--muted); white-space: nowrap; }
+  .sr-row .sr-who { text-align: right; font-weight: 600; }
+  .sr-row.need .sr-who { color: var(--red); }
+  .sr-empty { padding: 4px 0 6px; font-size: 13px; color: var(--muted); }
+  .sr-avail { background: var(--pool-soft); border-color: var(--pool-line); }
+  .av-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px dashed var(--pool-line); font-size: 14px; }
+  .sr-sec h4 + .av-row { border-top: 0; }
+  .av-row b { flex: none; font-weight: 650; color: var(--ink); }
+  .av-row span { text-align: right; color: var(--ink); }
+  .av-row.full span { color: var(--muted); }
+  .sr-off { background: var(--warn-bg); border-color: var(--warn-line); }
+  .sr-off .sr-seat { color: var(--warn-ink); }
+  /* the two figures, chairs and day beds: side by side when there's room, one under the other when not, never split */
+  .pool-figs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+  .pool-fig { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .pool-db strong { font: 800 32px/1 var(--font-head); color: var(--ink); font-variant-numeric: tabular-nums; }
+  @media (max-width: 520px) { .pool-num b, .pool-db strong { font-size: 28px; } .pool-num em { font-size: 17px; } }
+  .pool-num .pool-open { color: var(--ink); font-weight: 650; }
+  .pool-num.over { border-left-color: var(--red); }
+  .pool-num .pool-over { color: var(--red); font-weight: 700; }
   /* Departed: a red button on each checked-in guest; the Departed section lists who left and when */
   .dep-btn { flex: none; border: 0; background: var(--red); color: #fff; font: 700 13px/1 var(--font); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
   .dep-btn:hover { background: #9a1d13; }
@@ -2293,7 +2379,7 @@ function departedSeat(s) {
   const sec = s && s.section ? (/^sec(tion)?\b/i.test(s.section) ? s.section : "Section " + s.section) : "";
   const nos = s && s.chairNos ? String(s.chairNos).trim() : "";
   const chairs = nos ? (/[,&\s\-–]/.test(nos) ? "Chairs " : "Chair ") + nos : "";
-  return [sec, chairs].filter(Boolean).join(" • ") || "No seat recorded";
+  return [sec, chairs, dbText(s)].filter(Boolean).join(" • ") || "No seat recorded";
 }
 function departedHTML() {
   const byKey = new Map(allGuests().map(g => [gKey(g), g]));
@@ -2308,21 +2394,238 @@ function departedHTML() {
 }
 // Pool Number: the chairs entered for everyone checked in now (departed guests don't count). It is worked out from the
 // check-ins each time Here now is drawn, so it follows every check-in, seat change, departure and other tablet's update.
-const chairsOf = e => { const c = e && e.seat ? Number(e.seat.chairs) : NaN; return e && e.seat && e.seat.chairs !== "" && Number.isFinite(c) ? c : null; };
-function poolNumberHTML(all) {
-  const total = all.reduce((n, e) => n + (chairsOf(e) || 0), 0), missing = all.filter(e => chairsOf(e) === null).length;
-  return `<div class="pool-num" id="poolNum" aria-live="polite"><span>Pool Number:</span><b>${total}</b>
-    <small>chairs entered for ${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
-      ? ` · <span class="pool-miss">${missing} with no chairs entered</span>` : ""}</small></div>`;
+// The main pool's sections, from the pool chart (docs/pool-chart.md). Section 5 is a row of 20 chairs along the back
+// and, in front of them, a row of 9 day beds (DB1-9), all across the top. In front of those, Section 3's chairs (left)
+// and Section 4's (right) face the pool. Sections 2 and 1 run down the left side, 3 day beds each on the outside,
+// behind the chairs; their chairs and day beds count up from the bottom (chair 1 and DB1 are the lowest).
+// Along the top, chairs and day beds count left to right. Change the counts here and everything follows: Pool
+// Number, the occupancy circle and the seating chart.
+const POOL_MAP = [
+  { section: "5", side: "back", chairs: 20, daybeds: 9 },
+  { section: "3", side: "top", chairs: 8 },
+  { section: "4", side: "top", chairs: 8 },
+  { section: "2", side: "left", chairs: 8, daybeds: 3, countUp: true },
+  { section: "1", side: "left", chairs: 8, daybeds: 3, countUp: true }
+];
+// What the main pool has in all; Pool Number shows how many of each are in use and open.
+const POOL_CHAIRS = POOL_MAP.reduce((n, s) => n + (s.chairs || 0), 0), POOL_DAYBEDS = POOL_MAP.reduce((n, s) => n + (s.daybeds || 0), 0);
+// Day beds are numbered within the guest's section and typed in the DB box as "1", or "1-2" for two; they show as
+// "DB1" / "DB1-2". A typed "DB" is dropped, so "DB1-2" and "1-2" are saved the same way.
+const DB_FORMAT = /^\d+(?: ?- ?\d+)?(?:(?:, ?| & )\d+(?: ?- ?\d+)?)*$/;
+const dbNos = v => String(v || "").replace(/d\.?\s*b\.?\s*/gi, "").replace(/\s*[–—]\s*/g, "-").replace(/\s+/g, " ").trim();
+const dbText = s => s && s.daybeds ? "DB" + dbNos(s.daybeds) : "";
+function dbCount(v) {                                  // "1-2, 5" -> 3
+  const s = dbNos(v);
+  if (!s) return 0;
+  return s.split(/\s*(?:,|&)\s*/).filter(Boolean).reduce((n, part) => {
+    const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    return n + (m ? Math.abs(+m[2] - +m[1]) + 1 : 1);
+  }, 0);
 }
+const chairsOf = e => { const c = e && e.seat ? Number(e.seat.chairs) : NaN; return e && e.seat && e.seat.chairs !== "" && Number.isFinite(c) ? c : null; };
+const daybedsOf = e => e && e.seat && e.seat.daybeds ? dbCount(e.seat.daybeds) : 0;
+function poolNumberHTML(all) {
+  const chairs = all.reduce((n, e) => n + (chairsOf(e) || 0), 0), beds = all.reduce((n, e) => n + daybedsOf(e), 0);
+  const missing = all.filter(e => chairsOf(e) === null && !daybedsOf(e)).length;
+  const left = (n, one, many, cap) => n >= 0 ? `<span class="pool-open">${n} ${n === 1 ? one : many} open</span>`
+    : `<span class="pool-over">${-n} ${-n === 1 ? one : many} over the ${cap}</span>`;
+  const over = chairs > POOL_CHAIRS || beds > POOL_DAYBEDS;
+  return `<div class="pool-num${over ? " over" : ""}" id="poolNum" aria-live="polite"><div class="pool-txt"><span>Pool Number:</span><div class="pool-figs">
+    <span class="pool-fig"><b>${chairs}</b><em>/ ${POOL_CHAIRS} chairs</em></span>
+    <span class="pool-fig pool-db" id="poolDb"><strong>${beds}</strong><em>/ ${POOL_DAYBEDS} DB</em></span></div>
+    <small>${left(POOL_CHAIRS - chairs, "chair", "chairs", POOL_CHAIRS)} · ${left(POOL_DAYBEDS - beds, "day bed", "day beds", POOL_DAYBEDS)}
+      · ${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
+      ? ` · <span class="pool-miss">${missing} with no chairs or day beds entered</span>` : ""}</small></div>${occupancyRing(chairs, beds)}</div>`;
+}
+// The occupancy circle beside Pool Number: the share of the main pool's 52 chairs and 15 day beds in use, together.
+// Pool blue while there's room, amber from 80%, red when full, or when either the chairs or the day beds are over.
+// Past 100% the circle stays closed and the figure says how far over.
+function occupancyRing(chairs, beds = 0) {
+  const cap = POOL_CHAIRS + POOL_DAYBEDS, pct = Math.round((chairs + beds) / cap * 100);
+  const lvl = pct >= 100 || chairs > POOL_CHAIRS || beds > POOL_DAYBEDS ? "full" : pct >= 80 ? "busy" : "ok";
+  const arc = pct <= 0 ? "" : pct >= 100 ? `<circle class="val" cx="18" cy="18" r="15.9155"/>`
+    : `<circle class="val" cx="18" cy="18" r="15.9155" stroke-dasharray="${pct} 100"/>`;
+  return `<div class="pool-ring ${lvl}" id="poolRing" role="img" title="${chairs} of ${POOL_CHAIRS} chairs and ${beds} of ${POOL_DAYBEDS} day beds taken"
+    aria-label="Pool occupancy: ${pct}% of ${POOL_CHAIRS} chairs and ${POOL_DAYBEDS} day beds (${chairs} chairs and ${beds} day beds taken)"><svg viewBox="0 0 36 36" aria-hidden="true">
+    <circle class="trk" cx="18" cy="18" r="15.9155"/>${arc}</svg><div class="pool-pct" aria-hidden="true"><strong>${pct}%</strong><span>full</span></div></div>`;
+}
+// ---- Seating chart: the main pool as drawn on the pool chart, every chair and day bed, filled in for who's there ----
+// "5-8" -> [5, 6, 7, 8]; "12, 13" -> [12, 13]; "1-2, 5" -> [1, 2, 5]
+function seatNums(v) {
+  const out = [];
+  for (const m of String(v || "").matchAll(/(\d+)(?:\s*[-–]\s*(\d+))?/g)) {
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    for (let i = Math.min(a, b); i <= Math.max(a, b) && out.length < 60; i++) out.push(i);
+  }
+  return out;
+}
+const normSec = s => String(s || "").replace(/^\s*sec(tion)?\.?\s*/i, "").trim();
+// Where every chair and day bed sits, in the chart's own units (it scales to fit). Chairs are up to 34 wide along their
+// row and 38 deep; day beds are bigger. The back row runs the full width; the two front sections along the top are
+// the same width, with a walkway between them; the left side's sections stack down the page. Worked out once.
+let seatGeo = null;
+function seatLayout() {
+  if (seatGeo) return seatGeo;
+  const CD = 38, LEFT = 230, WALK = 44, GAP = 44, PAD = 8, DB_H = 46, DB_GAP = 8, LP = 32;
+  const seats = [], secLabels = [];
+  const back = POOL_MAP.filter(s => s.side === "back"), tops = POOL_MAP.filter(s => s.side === "top"), cols = POOL_MAP.filter(s => s.side === "left");
+  const secW = Math.max(200, ...tops.map(s => Math.max((s.chairs || 0) * 46, (s.daybeds || 0) * (70 + DB_GAP) - DB_GAP)));
+  const topW = Math.max(tops.length * secW + (tops.length - 1) * WALK, 560, ...back.map(s => (s.daybeds || 0) * (78 + DB_GAP) - DB_GAP));
+  const row = (s, x0, width, y, nameY) => {          // a section's chairs spread evenly along a row
+    const p = width / s.chairs, w = Math.min(p - 6, 34);
+    for (let n = 1; n <= s.chairs; n++) seats.push({ id: s.section + ":c" + n, section: s.section, kind: "c", n, side: "top", x: x0 + (n - 1) * p + (p - w) / 2, y, w, h: CD, nameY });
+  };
+  let y = PAD;
+  for (const s of back) {                            // the back row of chairs, then its day beds in front, across the full width
+    row(s, LEFT, topW, y, y + CD + 12);
+    secLabels.push({ text: "Section " + s.section, x: LEFT - 12, y: y + CD / 2 + 5, anchor: "end" });
+    y += CD + 26;
+    if (s.daybeds) {
+      const bw = (topW - DB_GAP * (s.daybeds - 1)) / s.daybeds;
+      for (let n = 1; n <= s.daybeds; n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "top", x: LEFT + (n - 1) * (bw + DB_GAP), y, w: bw, h: DB_H });
+      secLabels.push({ text: "Section " + s.section, sub: "day beds", x: LEFT - 12, y: y + 18, anchor: "end" });
+      y += DB_H + 10;
+    }
+  }
+  const dbY = y;
+  if (tops.some(s => s.daybeds)) y += DB_H + 10;
+  const chairY = y, TOP = y + CD + 28;
+  tops.forEach((s, i) => {
+    const x0 = LEFT + i * (secW + WALK);
+    if (s.daybeds) {
+      const bw = (secW - DB_GAP * (s.daybeds - 1)) / s.daybeds;
+      for (let n = 1; n <= s.daybeds; n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "top", x: x0 + (n - 1) * (bw + DB_GAP), y: dbY, w: bw, h: DB_H });
+    }
+    if (s.chairs) row(s, x0, secW, chairY, chairY + CD + 12);
+    secLabels.push({ text: "Section " + s.section, y: TOP + 24, x: i === 0 ? x0 + 12 : i === tops.length - 1 ? x0 + secW - 12 : x0 + secW / 2,
+      anchor: i === 0 ? "start" : i === tops.length - 1 ? "end" : "middle" });
+  });
+  y = TOP;
+  for (const s of cols) {
+    const span = Math.max((s.chairs || 0) * LP - 6, (s.daybeds || 0) * 70);
+    for (let n = 1; n <= (s.chairs || 0); n++) seats.push({ id: s.section + ":c" + n, section: s.section, kind: "c", n, side: "left", x: 62,
+      y: y + (s.countUp ? s.chairs - n : n - 1) * LP, w: CD, h: LP - 6 });
+    for (let n = 1; n <= (s.daybeds || 0); n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "left", x: PAD,
+      y: y + span * ((s.countUp ? s.daybeds - n : n - 1) + .5) / s.daybeds - 31, w: 46, h: 62 });
+    secLabels.push({ text: "Section " + s.section, x: PAD, y: y - 12, anchor: "start" });
+    y += span + GAP;
+  }
+  const H = Math.max(y - GAP, TOP + 300) + PAD;
+  seatGeo = { W: LEFT + topW + PAD, H, seats, secLabels, pool: { x: LEFT, y: TOP, w: topW, h: H - PAD - TOP },
+    leftNameX: 62 + CD + 8, leftNameW: LEFT - 12 - (62 + CD + 8) };
+  return seatGeo;
+}
+// Who sits where, from today's check-ins: seat id -> parties, plus the parties the chart can't place and why.
+function seatOccupancy(all) {
+  const occ = new Map(), off = [];
+  const n1 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  for (const e of all) {
+    const s = e.seat || {}, sec = normSec(s.section), chairs = seatNums(s.chairNos), beds = seatNums(dbNos(s.daybeds)), why = [];
+    const cm = POOL_MAP.find(x => x.chairs && x.section === sec);                                        // where the chairs are
+    const bm = POOL_MAP.find(x => x.daybeds && x.section === sec);                                      // where the day beds are
+    const put = (m, kind, n) => { const id = m.section + ":" + kind + n; occ.set(id, [...(occ.get(id) || []), e]); };
+    if (!sec) why.push(chairs.length || beds.length ? "No section entered" : chairsOf(e) ? `${n1(chairsOf(e), "chair", "chairs")}, no section or chair numbers` : "No seat entered");
+    else if (!cm && !bm) why.push(`Section ${sec} isn't on the main pool chart`);
+    else {
+      if (!chairs.length && !beds.length) why.push(chairsOf(e) ? `${n1(chairsOf(e), "chair", "chairs")}, no chair numbers` : "No chair or day bed numbers");
+      if (chairs.length && !cm) why.push(`Section ${sec} has no chairs: enter the section of the chairs`);
+      if (cm) {
+        chairs.filter(n => n <= cm.chairs).forEach(n => put(cm, "c", n));
+        const past = chairs.filter(n => n > cm.chairs);
+        if (past.length) why.push(`Chair ${past.join(", ")} is past Section ${sec}'s ${cm.chairs} chairs`);
+      }
+      if (beds.length && !bm) why.push(`Section ${sec} has no day beds`);
+      if (bm) {
+        beds.filter(n => n <= bm.daybeds).forEach(n => put(bm, "d", n));
+        const past = beds.filter(n => n > bm.daybeds);
+        if (past.length) why.push(`DB${past.join(", ")} is past Section ${sec}'s ${bm.daybeds} day beds`);
+      }
+    }
+    if (why.length) off.push({ e, why: why.join(" · ") });
+  }
+  return { occ, off };
+}
+function seatingChartHTML(all) {
+  const L = seatLayout(), { occ, off } = seatOccupancy(all), byKey = new Map(allGuests().map(g => [gKey(g), g]));
+  const who = e => { const g = byKey.get(e.key); return { last: shortLast(e, g), room: roomShort(e, g), full: g ? guestPerson(g) : firstLast(e.name) }; };
+  const fits = (t, w, px = 11) => t.length * px * .6 <= w;           // a rough width for the chart's text
+  const seatName = st => st.kind === "d" ? "DB" + st.n : "Chair " + st.n;
+  const seats = L.seats.map(st => {
+    const list = occ.get(st.id) || [], e = list[0];
+    const cls = !e ? "s-open" : list.length > 1 ? "s-two" : e.need ? "s-need" : "s-in";
+    const tip = `Section ${st.section}, ${seatName(st)}: ` + (e ? list.map(x => `${who(x).full}, ${who(x).room}${x.need ? `, needs ${x.need.what}` : ""}`).join(" and also ") : "open");
+    const cx = st.x + st.w / 2, cy = st.y + st.h / 2;
+    let inner = `<text x="${cx}" y="${cy}">${st.kind === "d" ? "DB" + st.n : st.n}</text>`;
+    if (st.kind === "d" && st.side === "top" && e) {
+      const nm = list.length > 1 ? "Two parties" : who(e).last;
+      inner = `<text x="${cx}" y="${st.y + 15}">DB${st.n}</text>` + (fits(nm, st.w - 6, 10) ? `<text class="nm" x="${cx}" y="${st.y + 32}">${esc(nm)}</text>` : "");
+    }
+    return `<g class="seat ${cls}" data-sid="${st.id}"${e ? ` data-full="${esc(e.key)}" tabindex="0" role="button" aria-label="${esc(tip)}"` : ` aria-hidden="true"`}><title>${esc(tip)}</title>
+      <rect x="${st.x}" y="${st.y}" width="${st.w}" height="${st.h}" rx="${st.kind === "d" ? 7 : 5}"/>${inner}</g>`;
+  }).join("");
+  // Names: under each party's run of chairs along the top (where the name fits), beside them down the left side.
+  const names = [];
+  for (const e of all) {
+    const sec = normSec(e.seat && e.seat.section), mine = L.seats.filter(st => st.kind === "c" && st.section === sec && (occ.get(st.id) || []).length === 1 && occ.get(st.id)[0] === e);
+    if (!mine.length) continue;
+    const w = who(e), cls = e.need ? "who need" : "who";
+    if (mine[0].side === "top") {
+      const x0 = Math.min(...mine.map(st => st.x)), x1 = Math.max(...mine.map(st => st.x + st.w));
+      if (fits(w.last, x1 - x0 + 4)) names.push(`<text class="${cls}" x="${(x0 + x1) / 2}" y="${mine[0].nameY}" text-anchor="middle">${esc(w.last)}</text>`);
+    } else {
+      const y0 = Math.min(...mine.map(st => st.y)), y1 = Math.max(...mine.map(st => st.y + st.h));
+      const t = fits(`${w.last} · ${w.room}`, L.leftNameW) ? `${w.last} · ${w.room}` : w.last;
+      if (fits(t, L.leftNameW)) names.push(`<text class="${cls}" x="${L.leftNameX}" y="${(y0 + y1) / 2}" text-anchor="start">${esc(t)}</text>`);
+    }
+  }
+  const p = L.pool;
+  const svg = `<svg class="seat-map" viewBox="0 0 ${L.W} ${L.H}" role="group" aria-label="Seating chart of the main pool: tap a filled seat to see who's there">
+    <rect class="pool" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="28"/>
+    <text class="pool-lbl" x="${p.x + p.w / 2}" y="${p.y + p.h / 2}">MAIN POOL</text>
+    ${L.secLabels.map(l => `<text class="sec-lbl" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${esc(l.text)}${l.sub ? `<tspan class="sub" x="${l.x}" dy="16">${esc(l.sub)}</tspan>` : ""}</text>`).join("")}
+    ${seats}${names.join("")}</svg>`;
+  const two = [...occ.values()].some(l => l.length > 1);
+  const key = `<div class="chart-key" aria-hidden="true"><span><i class="k-open"></i>Open</span><span><i class="k-in"></i>Taken</span><span><i class="k-need"></i>Needs service</span>${two ? `<span><i class="k-two"></i>Entered for two parties</span>` : ""}</div>`;
+  // The same, as text: each section's parties in seat order, then anyone the chart can't place.
+  const seatLine = e => [e.seat && e.seat.chairNos ? (/[,&\s\-–]/.test(e.seat.chairNos.trim()) ? "Chairs " : "Chair ") + e.seat.chairNos.trim() : "", dbText(e.seat)].filter(Boolean).join(" · ");
+  const row = (e, seatTxt) => { const w = who(e); return `<button type="button" class="sr-row${e.need ? " need" : ""}" data-full="${esc(e.key)}"><span class="sr-seat">${esc(seatTxt)}</span><span class="sr-who">${esc(w.last)}, ${esc(w.room)}${e.need ? ` · needs ${esc(e.need.what)}` : ""}</span></button>`; };
+  // Available chairs: every open chair and day bed, by section, as runs ("1-4, 7, 8"), first in the list.
+  const runs = ns => { const out = []; for (let i = 0; i < ns.length;) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+    out.push(j - i >= 2 ? `${ns[i]}-${ns[j]}` : ns.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
+  const open = (m, kind) => L.seats.filter(st => st.section === m.section && st.kind === kind && !occ.has(st.id)).map(st => st.n);
+  const openC = POOL_MAP.reduce((n, m) => n + open(m, "c").length, 0), openD = POOL_MAP.reduce((n, m) => n + open(m, "d").length, 0);
+  const avail = `<div class="sr-sec sr-avail" id="availChairs"><h4>Available chairs<span>${openC} ${openC === 1 ? "chair" : "chairs"} · ${openD} ${openD === 1 ? "day bed" : "day beds"}</span></h4>` +
+    POOL_MAP.map(m => {
+      const c = open(m, "c"), d = open(m, "d");
+      const txt = [c.length ? (c.length === 1 ? "Chair " : "Chairs ") + runs(c) : "", d.length ? "DB" + runs(d) : ""].filter(Boolean).join(" · ") || "Full";
+      return `<div class="av-row${c.length || d.length ? "" : " full"}"><b>Section ${esc(m.section)}</b><span>${esc(txt)}</span></div>`;
+    }).join("") + `</div>`;
+  const secs = avail + POOL_MAP.map(m => {
+    const ids = L.seats.filter(st => st.section === m.section), taken = k => ids.filter(st => st.kind === k && occ.has(st.id)).length;
+    const order = e => seatNums(e.seat.chairNos)[0] || 100 + (seatNums(dbNos(e.seat.daybeds))[0] || 0);   // chairs first, then day beds
+    const parties = [...new Set(ids.flatMap(st => occ.get(st.id) || []))].sort((a, b) => order(a) - order(b));
+    const counts = [m.chairs ? `${taken("c")} of ${m.chairs} chairs` : "", m.daybeds ? `${taken("d")} of ${m.daybeds} day beds` : ""].filter(Boolean).join(" · ");
+    return `<div class="sr-sec"><h4>Section ${esc(m.section)}<span>${counts}</span></h4>${parties.length ? parties.map(e => row(e, seatLine(e))).join("") : `<div class="sr-empty">Nobody yet</div>`}</div>`;
+  }).join("") + (off.length ? `<div class="sr-sec sr-off"><h4>Not on the chart<span>${off.length}</span></h4>${off.map(o => row(o.e, o.why)).join("")}</div>` : "");
+  return `<section class="chart-card" id="seatChart" aria-label="Seating chart"><div class="chart-h"><b>Seating chart · Main pool</b><span>Tap a filled seat to see who's there</span></div>
+    <div class="chart-wrap">${svg}</div>${key}<div class="sec-roster">${secs}</div></section>`;
+}
+// Here now shows who's here as a list (the cards) or on the seating chart; each tablet remembers its choice.
+let hereMode = "list";
+try { if (store.getItem("gb-here-mode") === "chart") hereMode = "chart"; } catch (e) {}
+const hereModeHTML = () => `<div class="here-mode" role="group" aria-label="Show who's here as">${[["list", "List"], ["chart", "Seating chart"]].map(([m, t]) =>
+  `<button type="button" class="hm-btn${hereMode === m ? " on" : ""}" data-heremode="${m}" aria-pressed="${hereMode === m}">${t}</button>`).join("")}</div>`;
+function setHereMode(m) { hereMode = m === "chart" ? "chart" : "list"; try { store.setItem("gb-here-mode", hereMode); } catch (e) {} renderHere(); }
 function renderHere() {
   noteNewCheckins();
   const all = hereNow(), needN = all.filter(e => e.need).length, anyToday = Object.keys(CHECKINS).length;
-  document.getElementById("hereMain").innerHTML = poolNumberHTML(all) + `<div class="here-h"><b>Checked in now · ${all.length}</b>${needN ? `<span class="need-n">${needN} need service</span>` : ""}</div>` +
-    (all.length ? checkedCards().join("")
+  document.getElementById("hereView").classList.toggle("chart-mode", hereMode === "chart");
+  const head = `<div class="here-h"><b>Checked in now · ${all.length}</b>${needN ? `<span class="need-n">${needN} need service</span>` : ""}</div>`;
+  const body = hereMode === "chart" ? seatingChartHTML(all)
+    : head + (all.length ? checkedCards().join("")
       : anyToday ? `<div class="ci-hint">Everyone checked in today has departed.</div>`
-      : `<div class="ci-hint">Nobody is checked in yet today.<div class="acts" style="max-width:300px;margin:10px auto 0"><button class="act solid" data-goto="checkin">Find a guest to check in</button></div></div>`) +
-    (anyToday ? departedHTML() : "");
+      : `<div class="ci-hint">Nobody is checked in yet today.<div class="acts" style="max-width:300px;margin:10px auto 0"><button class="act solid" data-goto="checkin">Find a guest to check in</button></div></div>`);
+  document.getElementById("hereMain").innerHTML = poolNumberHTML(all) + hereModeHTML() + body + (anyToday ? departedHTML() : "");
   renderChecklist();
 }
 // Depart (the red button): the guest left the pool. The check-in stays as today's record, with the time they left.
@@ -2365,14 +2668,15 @@ function shortLast(e, g) {
 function roomShort(e, g) { return g ? (g.src === "hotel" ? (g.room || "TBA") : g.src === "club" ? "OC" : g.room) : String(e.room || "").replace(/^Rm\s*| · .*$/g, ""); }
 function hourLabel(d) { return d.toLocaleTimeString("en-US", { hour: "numeric" }).replace(/\s/g, " "); }
 const clock = iso => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, "").toLowerCase();
-// One line per checked-in party: last name and unit, then where they're sitting (section and chair numbers only):
+// One line per checked-in party: last name and unit, then where they're sitting (section, chair numbers and day beds):
 //   "Berber, 1408; Section 4, Chairs 5-8 ✅"   or   "Berber, 1408; Section 4, Chairs 5-8 🚫; needs water & food at 4:12pm"
+//   "Moreau, 1410; Section 2, Chairs 3, 4, DB1-2 ✅"
 // Parties needing service go first. A party with no seat recorded is just "Berber, 1408; ✅".
 function checklistSeat(s) {
   if (!s) return "";
   const sec = s.section ? (/^sec(tion)?\b/i.test(s.section) ? s.section : "Section " + s.section) : "";
   const nos = s.chairNos ? (/[,&\s\-–]/.test(s.chairNos.trim()) ? "Chairs " : "Chair ") + s.chairNos.trim() : "";
-  return [sec, nos].filter(Boolean).join(", ");
+  return [sec, nos, dbText(s)].filter(Boolean).join(", ");
 }
 function checklistLines(rows) {
   const need = rows.filter(r => r.need).sort((a, b) => a.need.at.localeCompare(b.need.at)), ok = rows.filter(r => !r.need);
@@ -2397,7 +2701,8 @@ function exampleRows() {
   return names.map((n, i) => ({
     name: n,
     room: i % 4 === 3 ? ["C", "S", "N"][i % 3] + (400 + (i * 97) % 2100) : String(401 + (i * 53) % 2000),
-    seat: { section: String(1 + (i % 6)), chairNos: i % 5 === 2 ? String(1 + (i * 7) % 30) : `${1 + (i * 7) % 30}-${3 + (i * 7) % 30}` },
+    seat: { section: String(1 + (i % 4)), chairNos: i % 5 === 2 ? String(1 + (i * 7) % 8) : `${1 + (i * 7) % 6}-${3 + (i * 7) % 6}`,
+      ...({ 4: { daybeds: "3" }, 13: { daybeds: "1-2" } })[i] },
     need: i === 4 || i === 17 || i === 29 ? { what: "water & food", at: t(12, 5 + i) }
         : i === 9 || i === 35 ? { what: "a server", at: t(12, 20 + (i % 9)) } : null
   }));
@@ -2685,27 +2990,29 @@ function toggleCheckin(k) {
   if (!g) return;
   askSeat(k, g, null, seat => checkIn(k, g, seat));
 }
-// ---- Seat: how many chairs, which section, which chair numbers (asked at every check-in) ----
+// ---- Seat: how many chairs, which section, which chair numbers, which day beds (asked at every check-in) ----
 const SEAT_FORM = [
   { k: "chairs", label: "How many chairs did they request?", mode: "numeric", ph: "e.g. 2" },
   { k: "section", label: "Section number", mode: "numeric", ph: "e.g. 3" },
-  { k: "chairNos", label: "Chair numbers", ph: "e.g. 12, 13" }
+  { k: "chairNos", label: "Chair numbers", ph: "e.g. 12, 13" },
+  { k: "daybeds", label: "DB (day beds) · leave blank if none", pre: "DB", ph: "e.g. 1, or 1-2 for two", sep: true }
 ];
 function seatText(s) {
   if (!s) return "";
   const sec = s.section ? (/^sec(tion)?\b/i.test(s.section) ? s.section : "Section " + s.section) : "";
   const nos = s.chairNos ? (/[,&\s\-–]/.test(s.chairNos.trim()) ? "Chairs " : "Chair ") + s.chairNos : "";
   const n = typeof s.chairs === "number" ? `${s.chairs} chair${s.chairs === 1 ? "" : "s"}` : "";
-  return [sec, nos, n].filter(Boolean).join(" · ");
+  return [sec, nos, dbText(s), n].filter(Boolean).join(" · ");
 }
 // Opens the seat question. `cur` is the seat already recorded (when changing it); done(seat) gets the answer.
 function askSeat(k, g, cur, done) {
   const fam = g ? gbMatch(g) : null, last = fam && fam.lastSeat;
   const blocked = g && g.src === "res" && g.str;
   const people = g ? (g.adults || 0) + (g.kids || 0) + (g.youth || 0) : 0;
-  const values = cur ? { chairs: cur.chairs ?? "", section: cur.section || "", chairNos: cur.chairNos || "" }
-    : { chairs: people || "", section: (last && last.section) || "", chairNos: "" };
-  const fields = SEAT_FORM.map(f => f.k === "chairNos" && !cur && last && last.chairNos ? { ...f, ph: "Last visit: " + last.chairNos } : f);
+  const values = cur ? { chairs: cur.chairs ?? "", section: cur.section || "", chairNos: cur.chairNos || "", daybeds: cur.daybeds ? dbNos(cur.daybeds) : "" }
+    : { chairs: people || "", section: (last && last.section) || "", chairNos: "", daybeds: "" };
+  const fields = SEAT_FORM.map(f => f.k === "chairNos" && !cur && last && last.chairNos ? { ...f, ph: "Last visit: " + last.chairNos }
+    : f.k === "daybeds" && !cur && last && last.daybeds ? { ...f, ph: "Last visit: " + dbText(last) } : f);
   const who = g ? gName(g) : (CHECKINS[k] || {}).name || "";
   openSheet({ title: (cur ? "Change seat · " : "Check in · ") + who, fields, values,
     intro: g ? `<p class="seat-intro">${esc(roomLabel(g))}${party(g) ? " · " + esc(party(g)) : ""}${blocked ? ' · <b class="seat-warn">No pool access · short-term rental</b>' : ""}</p>` : "",
@@ -2719,6 +3026,12 @@ function askSeat(k, g, cur, done) {
       }
       if (v.section) seat.section = v.section;
       if (v.chairNos) seat.chairNos = v.chairNos;
+      if (v.daybeds) {
+        const d = dbNos(v.daybeds);
+        if (!DB_FORMAT.test(d)) return "Enter the day bed numbers like 1, or 1-2 for two day beds. Leave DB blank if none.";
+        if (d.match(/\d+/g).some(x => +x < 1 || +x > POOL_DAYBEDS)) return `There are ${POOL_DAYBEDS} day beds: use numbers from 1 to ${POOL_DAYBEDS}.`;
+        seat.daybeds = d;
+      }
       done(Object.keys(seat).length ? seat : null);
     } });
 }
@@ -2935,8 +3248,8 @@ function openSheet(cfg) {
       : `<input name="${fd.k}" id="fd${i}" value="${val}" autocomplete="off"${fd.now === "time" ? ' data-time="1" placeholder="Type a time, e.g. 4:30"' : ""}${extra}>`;
     const body = fd.now
       ? `<div class="with-now">${input}<button type="button" class="now" data-now="${fd.now}" data-target="fd${i}">${fd.now === "date" ? "Today" : "Now"}</button></div>`
-      : input;
-    return `<label class="fld"><span>${esc(fd.label)}</span>${body}</label>`;
+      : fd.pre ? `<div class="with-pre"><b class="pre" aria-hidden="true">${esc(fd.pre)}</b>${input}</div>` : input;
+    return `<label class="fld${fd.sep ? " sep" : ""}"><span>${esc(fd.label)}</span>${body}</label>`;
   }).join("");
   delBtn.hidden = !cfg.onDelete;
   delBtn.classList.remove("armed");
@@ -3164,6 +3477,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !sheetBg.hidden) { e.preventDefault(); closeSheet(); return; }
   const hx = e.target.closest && e.target.closest("[data-hexpand]");
   if (hx && e.target === hx && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleHere(hx.dataset.hexpand); return; }
+  const st = e.target.closest && e.target.closest("g[data-full]");             // a taken seat on the seating chart
+  if (st && e.target === st && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openGuest(st.dataset.full); return; }
   const ex = e.target.closest && e.target.closest("[data-expand]");
   if (ex && e.target === ex && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCard(ex.dataset.expand); return; }
   const card = e.target.closest && e.target.closest("[data-open]");
@@ -3223,6 +3538,7 @@ for (const id of ["checkin", "brief", "hereView", "dashView"]) document.getEleme
     return;
   }
   const gt = e.target.closest("[data-goto]"); if (gt) { goView(gt.dataset.goto); return; }
+  const hm = e.target.closest("[data-heremode]"); if (hm) { setHereMode(hm.dataset.heremode); return; }
   const of = e.target.closest("[data-openfam]"); if (of) { openFamily(of.dataset.openfam); return; }
   const pf = e.target.closest("[data-prefs]"); if (pf) { editPrefs(pf.dataset.prefs); return; }
   const full = e.target.closest("[data-full]"); if (full) { openGuest(full.dataset.full); return; }

@@ -690,6 +690,7 @@
     .pool-ring.full .pool-pct strong { font-size: 14px; } }
   .pool-num b { font: 800 32px/1 var(--font-head); color: var(--ink); font-variant-numeric: tabular-nums; }
   .pool-num small { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+  .pool-num small.pool-given { margin-top: -2px; }
   .pool-num .pool-miss { color: var(--warn-ink); font-weight: 650; }
   .pool-num em { font: 700 20px/1 var(--font-head); font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
   /* Here now: List or Seating chart */
@@ -2706,6 +2707,9 @@ const chairsOf = e => { const c = e && e.seat ? Number(e.seat.chairs) : NaN; ret
 const daybedsOf = e => e && e.seat && e.seat.daybeds ? dbCount(e.seat.daybeds) : 0;
 function poolNumberHTML(all) {
   const chairs = all.reduce((n, e) => n + (chairsOf(e) || 0), 0), beds = all.reduce((n, e) => n + daybedsOf(e), 0);
+  // every chair given out today: the parties here now and the ones who have left (each party counted once)
+  const today = Object.values(CHECKINS), given = today.reduce((n, e) => n + (chairsOf(e) || 0), 0);
+  const leftWith = today.some(e => e.departedAt && chairsOf(e));
   const missing = all.filter(e => chairsOf(e) === null && !daybedsOf(e)).length;
   const left = (n, one, many, cap) => n >= 0 ? `<span class="pool-open">${n} ${n === 1 ? one : many} open</span>`
     : `<span class="pool-over">${-n} ${-n === 1 ? one : many} over the ${cap}</span>`;
@@ -2715,7 +2719,8 @@ function poolNumberHTML(all) {
     <span class="pool-fig pool-db" id="poolDb"><strong>${beds}</strong><em>/ ${POOL_DAYBEDS} DB</em></span></div>
     <small>${left(POOL_CHAIRS - chairs, "chair", "chairs", POOL_CHAIRS)} · ${left(POOL_DAYBEDS - beds, "day bed", "day beds", POOL_DAYBEDS)}
       · ${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
-      ? ` · <span class="pool-miss">${missing} with no chairs or day beds entered</span>` : ""}</small></div>${occupancyRing(chairs, beds)}</div>`;
+      ? ` · <span class="pool-miss">${missing} with no chairs or day beds entered</span>` : ""}</small>
+    <small class="pool-given" id="poolGiven"><span class="pool-open">${given} ${given === 1 ? "chair" : "chairs"} given out today</span>${leftWith ? " · including guests who have left" : ""}</small></div>${occupancyRing(chairs, beds)}</div>`;
 }
 // The circle's color follows how full the pool is: green up to 29%, then blending through yellow (50%) and orange (75%)
 // to red at 100%. Each stop is [percent, [hue, saturation, lightness]]; the track behind the arc is a light tint of it.

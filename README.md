@@ -64,3 +64,11 @@ Then copy `site/index.html` over `index.html` here and push. GitHub Pages republ
 - Lightning: the satellite places flashes to within a few miles and can miss small ones. Staff who see
   lightning or hear thunder still clear the pool and tap **Report lightning**.
 - Data use: the lightning check downloads roughly 0.5 to 1 GB a day, so keep the tablet on Wi-Fi.
+
+## The pool's own server (Render + Neon)
+
+The same Guest Book with one shared database for every tablet, behind a staff passcode: `server/` runs on Render
+(set up from `render.yaml`) and keeps everything in a Neon Postgres database. GitHub Pages ignores these files.
+Setup and details: `docs/render-neon.md` in Pool-and-beach-Ops. In short: in Render, **New > Blueprint**, pick this
+repository and branch, then paste Neon's connection string as `DATABASE_URL` and choose a `STAFF_PASSCODE`.
+`server/app.html` is the page the server serves; it is built from Pool-and-beach-Ops with the rest of the site.

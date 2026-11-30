@@ -1,0 +1,22 @@
+# Render Blueprint for the pool's Guest Book server (server/server.js), with the database on Neon.
+# In Render: New > Blueprint, pick this repository and branch. Render then asks for the two values marked
+# "sync: false": paste Neon's connection string as DATABASE_URL and type the staff passcode as STAFF_PASSCODE.
+# Neither is ever written in this file. Render makes SESSION_SECRET itself.
+services:
+  - type: web
+    name: pool-ops
+    runtime: node
+    region: virginia            # US East, next to the Neon database (AWS US East 1)
+    plan: free                  # sleeps after about 15 minutes with no visitors; "starter" stays awake
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: STAFF_PASSCODE
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "22"

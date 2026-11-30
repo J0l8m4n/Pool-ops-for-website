@@ -1121,17 +1121,18 @@ async function connect() {
     clearTimeout(timer);
     setSync("off", "Database disconnected — saving on this device");
   });
-  db.doc("weather/now").onSnapshot(snap => {
+  if (!SERVER) db.doc("weather/now").onSnapshot(snap => {        // on the pool's server the page fetches the weather itself
     if (!snap.exists) return;
     WX = JSON.parse(JSON.stringify(snap.data()));
     try { store.setItem("gb-wx", JSON.stringify(WX)); } catch (e) {}
     renderWx(); renderSetup();
   }, () => {});
-  for (const k of ["staff", "auto"]) db.doc("lightning/" + k).onSnapshot(snap => {
+  for (const k of SERVER ? ["staff"] : ["staff", "auto"]) db.doc("lightning/" + k).onSnapshot(snap => {
     LTG[k] = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null;
     renderSetup();
   }, () => {});
   subscribeDay();
+  if (SERVER) startServerFeeds();
 }
 // Re-render now, or as soon as the open sheet closes so it isn't redrawn under the attendant's finger.
 function refreshSoon() { if (sheetBg.hidden) render(qEl.value); else pendingRender = true; }
@@ -1143,10 +1144,10 @@ function refreshSoon() { if (sheetBg.hidden) render(qEl.value); else pendingRend
 //   checkins/<day>/entries/<id>   one document per check-in, so two tablets never overwrite each other
 let dayUnsubs = [];
 function subscribeDay() {
-  dayUnsubs.forEach(stop => { try { stop(); } catch (e) {} });
+  dayUnsubs.forEach(stop => { try { if (stop) stop(); } catch (e) {} });
   const day = DAY_KEY;
   dayUnsubs = [
-    db.doc("setup/" + day).onSnapshot(snap => {
+    !SERVER && db.doc("setup/" + day).onSnapshot(snap => {
       SETUP = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : (snap.metadata.fromCache ? SETUP : null);
       try { store.setItem("gb-setup", JSON.stringify(SETUP)); } catch (e) {}
       renderSetup();
@@ -1192,7 +1193,7 @@ function startNewDay() {
   selKey = null; qEl.value = ""; showExample = false;
   resetMatches(); pruneDayStorage();
   if (db) subscribeDay();
-  else if (STANDALONE) standaloneWeatherUpdate();
+  if (STANDALONE || SERVER) standaloneWeatherUpdate();
   renderSetup(); renderWx();
   refreshSoon();
 }
@@ -1371,6 +1372,10 @@ function lightningAction(act) {
 //   lightning                   NOAA GOES-19 lightning mapper files, every minute (same rules as tools/glm_lightning.py)
 // Lists, check-ins and saved profiles are kept in this browser only.
 const STANDALONE = typeof window.claude === "undefined";
+// On the pool's own server (server/server.js, on Render) the page is given a database that the server keeps in Postgres
+// (server/gb-db.js, which sets GB_SERVER). Lists, check-ins and profiles are shared by every tablet through it, like on
+// claude.ai; the weather, Today's setup and lightning come straight from the weather service and NOAA, like on the website.
+const SERVER = !STANDALONE && window.GB_SERVER === true;
 const POOL = { lat: 25.8918, lon: -80.1247 };
 const NWS = "https://api.weather.gov", GLM_BUCKET = "https://noaa-goes19.s3.amazonaws.com";
 const H5WASM = "https://cdn.jsdelivr.net/npm/h5wasm@0.10.3/dist/esm/hdf5_hl.js";
@@ -1571,6 +1576,16 @@ async function standaloneWeatherUpdate() {
     }
   } catch (e) { /* the weather card says when its last update was */ }
   renderWx(); renderSetup();
+}
+function startServerFeeds() {
+  document.getElementById("saveNote").textContent = "Saved to the pool's database and shared by every tablet.";
+  document.getElementById("savedRules").textContent = "Saved automatically at main pool check-in, in the pool's database and shared by every tablet. "
+    + "Guests with no main pool check-in for a week, or past their check-out date, move to Archived. Hotel guests you've added preferences to stay here.";
+  document.getElementById("archRules").textContent = "Guests with no main pool check-in for a week, or past their check-out date. Nothing here is deleted, and checking them in again moves them back.";
+  standaloneWeatherUpdate(); glmCheck();
+  setInterval(standaloneWeatherUpdate, 15 * 60 * 1000);
+  setInterval(glmCheck, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) glmCheck(); });
 }
 function startStandalone() {
   setSync("local", "Saved on this tablet");
@@ -3286,8 +3301,8 @@ const lastCheckIn = f => [...(f.visits || []), f.lastVisitDay, f.savedAt, f.rest
 const pastDepart = f => !!(f.depart && /^\d{4}-\d{2}-\d{2}$/.test(f.depart) && dayDiff(f.depart, DAY_KEY) >= 1);
 let prunedDay = null;
 function pruneProfiles() {
-  // On claude.ai: once the database and today's lists have loaded. On the website: once today's lists are on this
-  // tablet, and nothing is deleted there; hotel guests move to Archived as well.
+  // On claude.ai and the pool's server: once the database and today's lists have loaded. On the website: once today's
+  // lists are on this tablet. On the website and the pool's server nothing is deleted; hotel guests move to Archived too.
   if (prunedDay === DAY_KEY) return;
   if (STANDALONE ? !(ROSTER.hotel?.date === DAY_KEY || ROSTER.res?.date === DAY_KEY) : (!db || !live || !rosterLive)) return;
   prunedDay = DAY_KEY;
@@ -3297,7 +3312,7 @@ function pruneProfiles() {
     const last = lastCheckIn(f), stale = !!last && dayDiff(last, DAY_KEY) >= STALE_DAYS;
     if (isResident(f)) { if (stale || (f.auto && pastDepart(f))) archive.push(f); continue; }
     if (!f.auto || rosterFor(f)) continue;
-    if (stale || pastDepart(f)) (STANDALONE ? archive : gone).push(f);
+    if (stale || pastDepart(f)) (STANDALONE || SERVER ? archive : gone).push(f);
   }
   if (!gone.length && !archive.length) return;
   const ids = new Set(gone.map(f => f.id));

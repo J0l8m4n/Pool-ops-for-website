@@ -860,6 +860,7 @@
      and figures. The palm trees and the pool-to-sand background stay. ===== */
   :root {
     --navy: #10263b; --navy-2: #1a3854; --brass: #a8864f; --brass-soft: #d9c7a3; --ivory: #fffdf9; --hair: #e3dccf;
+    --edge: #c8baa1;  /* the outline of the main sections: a fine warm line that sets them off the background */
     --ink: #172636; --muted: #5d6874; --faint: #8b949c;
     --blue: #1a3854; --blue-dark: #10263b; --blue-soft: #eef1f3; --blue-line: #e3dccf;
     --pool: #2b7686; --pool-soft: #edf3f2; --pool-line: #cadfe0; --water: #e7eff0;
@@ -883,11 +884,11 @@
   .demo-acts button:hover { background: rgba(217,199,163,.16); }
 
   /* the menu */
-  .nav { border-color: var(--hair); }
+  .nav { border-color: var(--edge); }
   .nav .tab { border-radius: 3px; }
   .nav .tab.on { background: var(--navy); color: var(--ivory); }
   .nav .tab .cnt { background: var(--navy); }
-  @media (min-width: 900px) { .nav { border-radius: 6px; border-color: var(--hair); box-shadow: var(--lift); } }
+  @media (min-width: 900px) { .nav { border-radius: 6px; border-color: var(--edge); box-shadow: var(--lift); } }
 
   /* titles, names and figures in the serif; small labels in spaced capitals */
   .v-title, .here-h b { font: 600 32px/1.1 var(--font-head); letter-spacing: 0; }
@@ -902,11 +903,12 @@
 
   /* cards: warm white, hairline borders, small corners */
   .panel, .lists, .cl, .b-stat, .bsec, .wx, .setup, .family, .kpi, .gcard, .gcard.compact, .pool-num, .chart-card, .sr-sec, .ltg { border-radius: 6px; }
-  .panel, .lists, .cl, .b-stat, .bsec, .wx, .family, .kpi, .gcard, .pool-num, .chart-card { border-color: var(--hair); box-shadow: var(--lift); }
+  .panel, .lists, .cl, .b-stat, .bsec, .wx, .family, .kpi, .gcard, .pool-num, .chart-card { border-color: var(--edge); box-shadow: var(--lift); }
+  .sr-sec { border-color: var(--edge); }
   .kpi { border-top: 2px solid var(--brass); }
   .kpi.alert { border-top-color: var(--red); }
   .kpi b { font: 600 40px/1 var(--font-head); font-variant-numeric: lining-nums tabular-nums; }
-  .kpi:hover, .gcard.compact:hover, .gcard.here-mini:hover { border-color: #d3c9b7; box-shadow: 0 1px 2px rgba(16,38,59,.06), 0 10px 24px rgba(16,38,59,.09); }
+  .kpi:hover, .gcard.compact:hover, .gcard.here-mini:hover { border-color: #ad9d80; box-shadow: 0 1px 2px rgba(16,38,59,.06), 0 10px 24px rgba(16,38,59,.09); }
   .sheet { border-radius: 8px 8px 0 0; }
   @media (min-width: 720px) { .sheet { border-radius: 8px; } }
 
@@ -929,10 +931,11 @@
   .pool-ring circle { stroke-width: 2.4; }
   .pool-pct strong { font: 600 26px/1 var(--font-head); font-variant-numeric: lining-nums; }
   .pool-ring.full .pool-pct strong { font-size: 22px; }
-  .here-mode { padding: 3px; border-color: var(--hair); }
+  .here-mode, .zoom { border-color: var(--edge); }
+  .here-mode { padding: 3px; }
   .hm-btn.on { background: var(--navy); color: var(--ivory); }
   .chart-h b { font: 600 26px/1.15 var(--font-head); }
-  .chart-inner { border: 1.5px solid #111; border-radius: 6px; }
+  .chart-inner { border: 1px solid var(--edge); border-radius: 6px; }
   .seat rect { fill: #faf7f1; stroke: #d6cdbd; }
   .seat text { fill: #8a8f94; }
   .seat-map .sec-lbl { font: 600 18px var(--font-head); }
@@ -940,7 +943,7 @@
   .chart-key .k-open { background: #faf7f1; box-shadow: inset 0 0 0 1px #d6cdbd; }
   .sr-sec h4 { font: 600 19px/1.25 var(--font-head); }
   .sr-sec h4 span { font-family: var(--font-label); }
-  .seat-pop { border-radius: 6px; border-color: var(--hair); }
+  .seat-pop { border-radius: 6px; border-color: var(--edge); }
   .sp-name { font: 600 24px/1.15 var(--font-head); }
   .sp-prefs { border-radius: 4px; background: #f6f1e8; }
   /* the serif's standard (lining) digits, so figures line up with the words around them */
@@ -958,13 +961,19 @@
   .br-name { font: 600 20px/1.2 var(--font-head); letter-spacing: .005em; }
   .lists-t, .bsec > summary { font: 700 20px/1.2 var(--font-head); color: var(--ink); }
   .bsec > summary .n { font-family: var(--font-label); }
-  .b-stat { border-radius: 6px; border-color: var(--hair); border-top: 2px solid var(--brass); box-shadow: var(--lift); }
+  .b-stat { border-radius: 6px; border-color: var(--edge); border-top: 2px solid var(--brass); box-shadow: var(--lift); }
   .b-stat b { font: 600 34px/1.05 var(--font-head); font-variant-numeric: lining-nums tabular-nums; }
   .b-stat span { font: 600 10.5px/1.3 var(--font-label); letter-spacing: .16em; color: var(--muted); }
   .lists .act { border-radius: 4px; }
   /* the font shorthands above reset the digit style, so the serif's standard digits are set again last */
   h1, .v-title, .here-h b, .panel-h, .setup-h, .g-name, .sg-name, .br-name, .sheet-h b, .lists-t, .bsec > summary, .wx-t, .cl-top b,
   .pool-txt > span, .chart-h b, .sr-sec h4, .sp-name, .seat-map .sec-lbl, .seat-map .pool-lbl { font-variant-numeric: lining-nums; }
+  /* each room's registered guests, beside or under its number */
+  .g-rm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .g-ppl { font: 600 12px/1.2 var(--font-label); color: var(--muted); letter-spacing: .02em; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+  .br-room .br-ppl { display: block; margin-top: 3px; font: 500 11px/1.2 var(--font-label); color: var(--muted); white-space: nowrap; }
+  .ov-room small { display: block; margin-top: 6px; font: 600 10.5px/1.1 var(--font-label); letter-spacing: .04em; opacity: .85; white-space: nowrap; }
+  .sr-ppl { font-size: inherit; font-weight: 500; color: var(--muted); }
   /* phone: a smaller title so the header stays on one line */
   @media (max-width: 600px) {
     h1 { font-size: 30px; white-space: nowrap; }
@@ -984,7 +993,7 @@
   .hmeta .hrow .sync { margin-top: 0; }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --navy: #08121b; --navy-2: #0e1d2b; --brass: #b8955a; --brass-soft: #d9c7a3; --ivory: #ece6da; --hair: #26374a;
+    --navy: #08121b; --navy-2: #0e1d2b; --brass: #b8955a; --brass-soft: #d9c7a3; --ivory: #ece6da; --hair: #26374a; --edge: #3a5067;
     --ink: #ebe5d9; --muted: #a2acb6; --faint: #78838e;
     --blue: #c9ab72; --blue-dark: #dcc89f; --blue-soft: #1b2b3b; --blue-line: #26374a;
     --pool: #2f8595; --pool-soft: #142c36; --pool-line: #2b4f5a; --water: #0d1d28;
@@ -998,7 +1007,7 @@
   }
   /* the palm trees as soft, light silhouettes against the night */
   [data-theme="dark"] body::before, [data-theme="dark"] body::after { filter: invert(1) sepia(.4) brightness(1.6); }
-  [data-theme="dark"] .kpi:hover, [data-theme="dark"] .gcard.compact:hover, [data-theme="dark"] .gcard.here-mini:hover { border-color: #3a4d61; }
+  [data-theme="dark"] .kpi:hover, [data-theme="dark"] .gcard.compact:hover, [data-theme="dark"] .gcard.here-mini:hover { border-color: #557089; }
   [data-theme="dark"] .sp-prefs, [data-theme="dark"] .cl-text, [data-theme="dark"] .with-pre .pre { background: #1b2a39; }
   /* reds at night: a deep red with ivory words for the alerts and Depart; the lighter red stays for words on dark */
   [data-theme="dark"] .dep-btn { background: #8f2f26; color: #f7ebe7; }
@@ -1008,7 +1017,6 @@
   [data-theme="dark"] .ltg-acts button.solid { background: #f7ebe7; color: #7a241d; }
   [data-theme="dark"] .ltg-acts button:focus-visible { outline-color: #f7ebe7; }
   [data-theme="dark"] .sheet-bg { background: rgba(0,0,0,.6); }
-  [data-theme="dark"] .chart-inner { border-color: #c9b48a; }
   [data-theme="dark"] .seat.s-open rect { fill: #1a2836; stroke: #34475a; }
   [data-theme="dark"] .seat.s-open text { fill: #8d99a5; }
   [data-theme="dark"] .seat.s-need rect, [data-theme="dark"] .chart-key .k-need { fill: #a33a30; background: #a33a30; }
@@ -2363,6 +2371,19 @@ function party(g) {
   if (!a && !k) return "";
   return [a ? a + (a === 1 ? " adult" : " adults") : "", k ? k + (k === 1 ? " child" : " children") : ""].filter(Boolean).join(" · ");
 }
+// Everyone registered in a room: the reservation's adults and children, and those of every reservation sharing the room.
+const headCount = x => (x.adults || 0) + (x.kids || 0) + (x.youth || 0);
+function roomGuests(g) { return g ? headCount(g) + (g.sharers || []).reduce((n, x) => n + headCount(x), 0) : 0; }
+// a check-in without its list entry: its party as written at check-in ("2 adults · 1 child")
+function entryGuests(e) { return (String((e && e.party) || "").match(/\d+/g) || []).reduce((n, x) => n + Number(x), 0); }
+const partyGuests = (e, g) => g ? roomGuests(g) : entryGuests(e);
+const guestsTxt = n => n ? n + (n === 1 ? " guest" : " guests") : "";
+const guestsTitle = n => n + " registered " + (n === 1 ? "guest" : "guests") + " in this room";
+// the count beside a room badge: "3 guests"
+function guestsTag(n) { return n ? `<span class="g-ppl" title="${guestsTitle(n)}">${guestsTxt(n)}</span>` : ""; }
+// the whole room's party, sharers included: "4 adults · 2 children"
+function roomParty(g) { const all = [g, ...(g.sharers || [])];
+  return party({ adults: all.reduce((n, x) => n + (x.adults || 0), 0), kids: all.reduce((n, x) => n + (x.kids || 0) + (x.youth || 0), 0) }); }
 // last names a guest can be found by
 function lastNames(g) {
   if (g.src === "hotel") return [g.last.toLowerCase(), ...(g.sharers || []).map(x => x.last.toLowerCase())];
@@ -2500,7 +2521,7 @@ function guestCard(g, opts = {}) {
   if (opts.compact) return compactCard(g, { k, ci, fam, blocked, notes, btn, roomLbl });
   return `<div class="gcard${celebrating(g) ? " celeb" : ""}${isHere(ci) ? " in" : ""}${isHere(ci) && ci.need ? " needs" : ""}${blocked && !ci ? " blocked" : ""}" data-open="${esc(k)}" tabindex="0" role="button" aria-label="Open ${esc(gName(g))}">
     <div class="g-top"><div class="g-who"><div class="g-name">${esc(gName(g))}</div>${(g.sharers || []).length ? `<div class="g-with">with ${esc(g.sharers.map(x => x.last).join(", "))}</div>` : ""}
-      <span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span>
+      <div class="g-rm"><span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span>${guestsTag(roomGuests(g))}</div>
       ${ci && ci.seat ? `<div class="g-seat">${esc(seatText(ci.seat))}</div>` : ""}</div>${btn}</div>
     <div class="pills">${pills.join("")}</div>
     ${notes ? `<div class="g-notes">${notes}</div>` : ""}
@@ -2546,9 +2567,9 @@ function compactCard(g, { k, ci, fam, blocked, notes, btn, roomLbl }) {
         <button class="g-link" data-full="${esc(k)}">Full details and notes</button></div>
     </div>` : "";
   return `<div class="gcard compact${open ? " open" : ""}${celeb ? " celeb" : ""}${isHere(ci) ? " in" : ""}${isHere(ci) && ci.need ? " needs" : ""}${blocked && !ci ? " blocked" : ""}" data-expand="${esc(k)}"
-      tabindex="0" role="button" aria-expanded="${open}" aria-label="${esc(gName(g))}, ${esc(roomLbl)}. ${open ? "Hide" : "Show"} details">
+      tabindex="0" role="button" aria-expanded="${open}" aria-label="${esc(gName(g))}, ${esc(roomLbl)}${roomGuests(g) ? ", " + guestsTitle(roomGuests(g)) : ""}. ${open ? "Hide" : "Show"} details">
     <div class="g-top"><div class="g-who">
-        <div class="g-line"><span class="g-name">${esc(gName(g))}</span><span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span></div>
+        <div class="g-line"><span class="g-name">${esc(gName(g))}</span><span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span>${guestsTag(roomGuests(g))}</div>
         ${(g.sharers || []).length ? `<div class="g-with">with ${esc(g.sharers.map(x => x.last).join(", "))}</div>` : ""}
         ${key.length ? `<div class="pills">${key.join("")}</div>` : ""}
       </div><div class="g-side">${btn}<span class="g-more">${open ? "Hide details" : "Show details"}</span></div></div>
@@ -2625,7 +2646,7 @@ function checkedCards() {
     }
     const hide = `${departBtn(e.key, g ? guestPerson(g) : firstLast(e.name))}<button class="g-link" data-hcollapse="${esc(e.key)}">Hide details</button>`;
     return g ? guestCard(g, { hideBtn: hide })
-      : `<div class="gcard in${e.need ? " needs" : ""}"><div class="g-top"><div class="g-who"><div class="g-name">${esc(e.name)}</div><span class="g-room">${esc(e.room)}</span>
+      : `<div class="gcard in${e.need ? " needs" : ""}"><div class="g-top"><div class="g-who"><div class="g-name">${esc(e.name)}</div><div class="g-rm"><span class="g-room">${esc(e.room)}</span>${guestsTag(entryGuests(e))}</div>
        ${e.seat ? `<div class="g-seat">${esc(seatText(e.seat))}</div>` : ""}</div>
        <button class="ci-btn done" data-ci="${esc(e.key)}">✓ ${esc(tStr(e.at))}</button></div>${serviceHTML(e.key, e)}<div class="g-foot">${hide}</div></div>`;
   });
@@ -2646,7 +2667,7 @@ function departedHTML() {
     (gone.length ? `<div class="dep-list">${gone.map(e => { const g = byKey.get(e.key);
         return `<div class="dep-row">
           <div class="dep-l1"><span class="dep-name">${esc(g ? guestPerson(g) : firstLast(e.name))}</span><span class="dep-time">Departed ${esc(tStr(e.departedAt))}</span></div>
-          <div class="dep-l2"><span class="dep-room">${esc(e.room)}</span><span class="dep-seat">${esc(departedSeat(e.seat))}</span>
+          <div class="dep-l2"><span class="dep-room">${esc([e.room, guestsTxt(partyGuests(e, g))].filter(Boolean).join(" · "))}</span><span class="dep-seat">${esc(departedSeat(e.seat))}</span>
             <button type="button" class="g-link" data-undepart="${esc(e.key)}">Undo</button></div></div>`; }).join("")}</div>`
       : `<div class="ci-hint">Nobody has departed yet. Tap the red Depart button when a guest leaves the pool.</div>`) + `</section>`;
 }
@@ -2856,7 +2877,7 @@ function seatOccupancy(all) {
 }
 function seatingChartHTML(all) {
   const L = seatLayout(), { occ, off } = seatOccupancy(all), byKey = new Map(allGuests().map(g => [gKey(g), g]));
-  const who = e => { const g = byKey.get(e.key); return { last: shortLast(e, g), room: roomShort(e, g), full: g ? guestPerson(g) : firstLast(e.name) }; };
+  const who = e => { const g = byKey.get(e.key); return { last: shortLast(e, g), room: roomShort(e, g), full: g ? guestPerson(g) : firstLast(e.name), n: partyGuests(e, g) }; };
   const fits = (t, w, px = 11) => t.length * px * .6 <= w;           // a rough width for the chart's text
   const seatName = st => st.kind === "d" ? "DB" + st.n : "Chair " + st.n;
   const picked = new Set(chartPop && occ.has(chartPop) ? occ.get(chartPop) : []);
@@ -2899,7 +2920,7 @@ function seatingChartHTML(all) {
   const key = `<div class="chart-key" aria-hidden="true"><span><i class="k-open"></i>Open</span><span><i class="k-in"></i>Taken</span><span><i class="k-need"></i>Needs service</span>${two ? `<span><i class="k-two"></i>Entered for two parties</span>` : ""}</div>`;
   // The same, as text: each section's parties in seat order, then anyone the chart can't place.
   const seatLine = e => [e.seat && e.seat.chairNos ? (/[,&\s\-–]/.test(e.seat.chairNos.trim()) ? "Chairs " : "Chair ") + e.seat.chairNos.trim() : "", dbText(e.seat)].filter(Boolean).join(" · ");
-  const row = (e, seatTxt) => { const w = who(e); return `<button type="button" class="sr-row${e.need ? " need" : ""}" data-full="${esc(e.key)}"><span class="sr-seat">${esc(seatTxt)}</span><span class="sr-who">${esc(w.last)}, ${esc(w.room)}${e.need ? ` · needs ${esc(e.need.what)}` : ""}</span></button>`; };
+  const row = (e, seatTxt) => { const w = who(e); return `<button type="button" class="sr-row${e.need ? " need" : ""}" data-full="${esc(e.key)}"><span class="sr-seat">${esc(seatTxt)}</span><span class="sr-who">${esc(w.last)}, ${esc(w.room)}${w.n ? ` <small class="sr-ppl" title="${guestsTitle(w.n)}">· ${guestsTxt(w.n)}</small>` : ""}${e.need ? ` · needs ${esc(e.need.what)}` : ""}</span></button>`; };
   // Available chairs: every open chair and day bed, by section, as runs ("1-4, 7, 8"), first in the list.
   const runs = ns => { const out = []; for (let i = 0; i < ns.length;) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
     out.push(j - i >= 2 ? `${ns[i]}-${ns[j]}` : ns.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
@@ -2945,7 +2966,7 @@ function seatPopHTML(sid, list, byKey) {
       });
     }
     return `<div class="sp-party">
-      <div class="sp-head"><b class="sp-name">${esc(g ? guestPerson(g) : firstLast(e.name))}</b><span class="g-room${g && g.src === "res" ? " res" : ""}">${esc(g ? roomLabel(g) : e.room)}</span></div>
+      <div class="sp-head"><b class="sp-name">${esc(g ? guestPerson(g) : firstLast(e.name))}</b><span class="g-room${g && g.src === "res" ? " res" : ""}">${esc(g ? roomLabel(g) : e.room)}</span>${guestsTag(partyGuests(e, g))}</div>
       <div class="sp-seat">${esc([seatText(e.seat), e.party].filter(Boolean).join(" · "))}</div>
       ${e.need ? `<div class="sp-need">Needs ${esc(e.need.what)} · since ${esc(tStr(e.need.at))}</div>` : ""}
       ${tags.length ? `<div class="pills">${tags.join("")}</div>` : ""}
@@ -3229,7 +3250,7 @@ function openGuest(k) {
   const list = (arr, cls = "") => `<ul class="ov-list ${cls}">${arr.map(x => `<li>${x}</li>`).join("")}</ul>`;
   const served = (ci && ci.served) || [];
   const html = `
-    <div class="ov-head"><div class="ov-room ${g && g.src === "res" ? "res" : ""}">${esc(g ? (g.src === "hotel" ? (g.room || "TBA") : g.room) : roomShort(ci, null))}</div>
+    <div class="ov-head"><div class="ov-room ${g && g.src === "res" ? "res" : ""}">${esc(g ? (g.src === "hotel" ? (g.room || "TBA") : g.room) : roomShort(ci, null))}${partyGuests(ci, g) ? `<small title="${guestsTitle(partyGuests(ci, g))}">${guestsTxt(partyGuests(ci, g))}</small>` : ""}</div>
       <div><div class="ov-status">${esc(status)}</div><div class="ov-badges">${badges.join("")}</div></div></div>
     <div class="ov-grid">
       ${row("Arrival", g ? (fmtDay(g.arrive) || (g.src === "res" ? "Resident" : "")) : "")}
@@ -3290,6 +3311,7 @@ function renderDash() {
   const all = hereNow(), need = all.filter(e => e.need).sort((a, b) => a.need.at.localeCompare(b.need.at));
   const H = ROSTER.hotel?.guests || [], R = ROSTER.res?.guests || [];
   const has = H.length || R.length;
+  const byKey = need.length ? new Map(allGuests().map(g => [gKey(g), g])) : null;
   const k = (label, val, go, cls = "") => `<button class="kpi ${cls}" data-goto="${go}"><span>${label}</span><b>${val}</b></button>`;
   document.getElementById("kpis").innerHTML =
     k("Checked in now", all.length, "today") +
@@ -3298,7 +3320,7 @@ function renderDash() {
     k("Departing today", has ? [...H, ...R].filter(g => g.depart === isoToday).length : "—", "brief") +
     k("On property", has ? H.filter(g => !g.arriving).length + R.length : "—", "brief");
   document.getElementById("needPanel").innerHTML = `<div class="panel-h">Needs service<span>${need.length ? "oldest first" : ""}</span></div>` +
-    (need.length ? need.map(e => `<div class="brow"><span class="br-room">${esc(roomShort(e, null) || e.room)}</span>
+    (need.length ? need.map(e => `<div class="brow"><span class="br-room">${esc(roomShort(e, null) || e.room)}${brGuests(partyGuests(e, byKey.get(e.key)))}</span>
         <div class="br-who"><div class="br-name">${esc(e.name)}</div><div class="br-note" style="color:var(--red)">Needs ${esc(e.need.what)} · since ${esc(tStr(e.need.at))}</div>${e.seat ? `<div class="br-seat">${esc(seatText(e.seat))}</div>` : ""}</div>
         <button class="mini done" data-svcdone="${esc(e.key)}">Service provided</button></div>`).join("")
       : `<div class="bempty">${all.length ? "Every checked-in guest has been served." : "No guests checked in yet."}</div>`);
@@ -3325,9 +3347,11 @@ function briefRow(g) {
   const btn = ci && ci.departedAt ? `<button class="mini" data-ci="${esc(k)}">Check in again</button>`
     : ci ? `<button class="mini done" data-ci="${esc(k)}">✓ ${esc(tStr(ci.at))}</button>`
     : `<button class="mini${blocked ? " no" : ""}" data-ci="${esc(k)}">${blocked ? "Anyway" : "Check in"}</button>`;
-  return `<div class="brow" data-open="${esc(k)}" tabindex="0" role="button"><span class="br-room${g.src === "res" ? " res" : ""}">${esc(g.src === "hotel" ? (g.room || "TBA") : g.room)}</span>
+  return `<div class="brow" data-open="${esc(k)}" tabindex="0" role="button"><span class="br-room${g.src === "res" ? " res" : ""}">${esc(g.src === "hotel" ? (g.room || "TBA") : g.room)}${brGuests(roomGuests(g))}</span>
     <div class="br-who"><div class="br-name">${esc(gName(g))}${(g.sharers || []).length ? ` <small class="sg-with">& ${esc(g.sharers.map(x => x.last).join(", "))}</small>` : ""}</div>${pills.length ? `<div class="pills">${pills.join("")}</div>` : ""}${note}</div>${btn}</div>`;
 }
+// the room's registered guests under its number in the list rows
+function brGuests(n) { return n ? `<small class="br-ppl" title="${guestsTitle(n)}">${guestsTxt(n)}</small>` : ""; }
 function briefSec(id, title, rows, empty, count) {
   return `<details class="bsec" data-sec="${id}"${briefOpen.has(id) ? " open" : ""}><summary><span>${title}</span><span class="n">${count ?? rows.length}</span></summary>
     ${rows.length ? rows.join("") : `<div class="bempty">${empty}</div>`}</details>`;
@@ -3415,7 +3439,7 @@ function askSeat(k, g, cur, done) {
     : f.k === "daybeds" && !cur && last && last.daybeds ? { ...f, ph: "Last visit: " + dbText(last) } : f);
   const who = g ? gName(g) : (CHECKINS[k] || {}).name || "";
   openSheet({ title: (cur ? "Change seat · " : "Check in · ") + who, fields, values,
-    intro: g ? `<p class="seat-intro">${esc(roomLabel(g))}${party(g) ? " · " + esc(party(g)) : ""}${blocked ? ' · <b class="seat-warn">No pool access · short-term rental</b>' : ""}</p>` : "",
+    intro: g ? `<p class="seat-intro">${esc(roomLabel(g))}${roomGuests(g) ? " · " + esc(guestsTitle(roomGuests(g)).replace(" in this room", "")) + (roomParty(g) ? " (" + esc(roomParty(g)) + ")" : "") : ""}${blocked ? ' · <b class="seat-warn">No pool access · short-term rental</b>' : ""}</p>` : "",
     saveLabel: cur ? "Save seat" : blocked ? "Check in anyway" : "Check in",
     onSave(v) {
       const seat = {};
@@ -3838,7 +3862,7 @@ function showSugg() {
     const k = gKey(g), tag = CHECKINS[k] ? '<span class="sg-tag in">✓ In</span>' : (g.src === "res" && g.str ? '<span class="sg-tag no">No pool</span>' : "");
     const withTxt = (g.sharers || []).length ? ` <small class="sg-with">& ${hl(g.sharers.map(x => x.last).join(", "), q)}</small>` : "";
     return `<button type="button" class="sg" role="option" data-pick="${esc(k)}" id="sg${i}"><span class="sg-name">${hl(gName(g), q)}${withTxt}</span>${tag}
-      <span class="sg-room${g.src === "res" ? " res" : ""}">${esc(roomLabel(g))}</span></button>`;
+      <span class="sg-room${g.src === "res" ? " res" : ""}" title="${roomGuests(g) ? guestsTitle(roomGuests(g)) : ""}">${esc([roomLabel(g), guestsTxt(roomGuests(g))].filter(Boolean).join(" · "))}</span></button>`;
   }).join("");
   suggEl.hidden = false; qEl.setAttribute("aria-expanded", "true");
 }

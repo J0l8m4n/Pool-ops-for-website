@@ -13,6 +13,16 @@
 <title>Guest Book Draft</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap">
+<script>
+// Light or dark, set before the page draws so a dark tablet never flashes white. "gb-theme" holds light, dark or auto
+// (auto = the tablet's own setting); the header's button changes it (see "Light or dark" in the script below).
+(function () {
+  var pre = window.GB_DEMO && typeof window.claude === "undefined" ? "gb-demo:" : "", t = "auto";
+  try { t = localStorage.getItem(pre + "gb-theme") || "auto"; } catch (e) {}
+  var dark = t === "dark" || (t !== "light" && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+})();
+</script>
 <style>
   /* "BB back drop" theme (docs/brand/bb-backdrop.md): sky-blue header over a sand page, like the welcome sign.
      Deliberately single-theme for a sunlit pool tablet. The sign's blues are deepened where text sits on them,
@@ -963,13 +973,56 @@
     .hmeta { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
     .hmeta .sync { margin-top: 0; }
   }
+
+  /* ===== Light or dark: the header's button, and the luxury look at night (data-theme="dark" on the page) ===== */
+  .theme-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid rgba(217,199,163,.5); background: transparent;
+               color: #f3ecdf; font: 600 11px/1 var(--font-label); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .theme-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .theme-btn svg .fill { fill: currentColor; stroke: none; }
+  .theme-btn:hover { background: rgba(217,199,163,.16); }
+  .hmeta .hrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+  .hmeta .hrow .sync { margin-top: 0; }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --navy: #08121b; --navy-2: #0e1d2b; --brass: #b8955a; --brass-soft: #d9c7a3; --ivory: #ece6da; --hair: #26374a;
+    --ink: #ebe5d9; --muted: #a2acb6; --faint: #78838e;
+    --blue: #c9ab72; --blue-dark: #dcc89f; --blue-soft: #1b2b3b; --blue-line: #26374a;
+    --pool: #2f8595; --pool-soft: #142c36; --pool-line: #2b4f5a; --water: #0d1d28;
+    --white: #132030; --on-accent: #0f1c28; --red: #e07a6e; --danger-bg: #2b1715; --danger-line: #5b2d28;
+    --ok: #5aa982; --ok-ink: #93d2b0; --ok-bg: #142820; --ok-line: #2d5242;
+    --warn-ink: #e3bf78; --warn-bg: #2a2214; --warn-line: #5b4828;
+    --res: #b7acf2; --res-bg: #231f3b; --mark: #4b4018;
+    --lift: 0 1px 2px rgba(0,0,0,.45), 0 8px 22px rgba(0,0,0,.35); --shadow: rgba(0,0,0,.4);
+    --head: #08121b; --head-ink: #f3ecdf;
+    background: #15130f linear-gradient(180deg, #0b1924 0, #0b1924 170px, #0d1921 360px, #121519 620px, #15130f 100%) no-repeat;
+  }
+  /* the palm trees as soft, light silhouettes against the night */
+  [data-theme="dark"] body::before, [data-theme="dark"] body::after { filter: invert(1) sepia(.4) brightness(1.6); }
+  [data-theme="dark"] .kpi:hover, [data-theme="dark"] .gcard.compact:hover, [data-theme="dark"] .gcard.here-mini:hover { border-color: #3a4d61; }
+  [data-theme="dark"] .sp-prefs, [data-theme="dark"] .cl-text, [data-theme="dark"] .with-pre .pre { background: #1b2a39; }
+  /* reds at night: a deep red with ivory words for the alerts and Depart; the lighter red stays for words on dark */
+  [data-theme="dark"] .dep-btn { background: #8f2f26; color: #f7ebe7; }
+  [data-theme="dark"] .dep-btn:hover { background: #a4372d; }
+  [data-theme="dark"] .ltg.on { background: #7a241d; color: #f7ebe7; }
+  [data-theme="dark"] .ltg-acts button { border-color: #f7ebe7; color: #f7ebe7; }
+  [data-theme="dark"] .ltg-acts button.solid { background: #f7ebe7; color: #7a241d; }
+  [data-theme="dark"] .ltg-acts button:focus-visible { outline-color: #f7ebe7; }
+  [data-theme="dark"] .sheet-bg { background: rgba(0,0,0,.6); }
+  [data-theme="dark"] .chart-inner { border-color: #c9b48a; }
+  [data-theme="dark"] .seat.s-open rect { fill: #1a2836; stroke: #34475a; }
+  [data-theme="dark"] .seat.s-open text { fill: #8d99a5; }
+  [data-theme="dark"] .seat.s-need rect, [data-theme="dark"] .chart-key .k-need { fill: #a33a30; background: #a33a30; }
+  [data-theme="dark"] .chart-key .k-open { background: #1a2836; box-shadow: inset 0 0 0 1px #34475a; }
+  [data-theme="dark"] .pool-ring .trk { opacity: .3; }
+  [data-theme="dark"] .seat-map .pool-lbl { fill: #5f8d98; }
 </style>
 <header><div class="inner">
   <div class="titles">
     <div class="brand-sub">Pool &amp; Beach Operations</div>
     <h1>Guest Book <span class="draft-tag">Draft</span></h1>
   </div>
-  <div class="hmeta"><div class="count" id="count"></div><div class="sync" id="sync"><i></i><span>Connecting to database…</span></div></div>
+  <div class="hmeta"><div class="count" id="count"></div><div class="hrow"><div class="sync" id="sync"><i></i><span>Connecting to database…</span></div>
+    <button type="button" class="theme-btn" id="themeBtn"></button></div></div>
 </div></header>
 <div class="shell">
 <nav class="nav" aria-label="Sections">
@@ -1074,7 +1127,34 @@ function demoStorage() {
 // storage under the "gb-demo:" prefix. (If the browser blocks storage, `store` is null and each use fails quietly, as before.)
 let store = null;
 try { store = DEMO ? demoStorage() : window.localStorage; } catch (e) {}
+// ---- Light or dark: the header button goes Light, Dark, Auto (the tablet's own setting); each tablet keeps its choice ----
+const THEMES = ["light", "dark", "auto"], THEME_NAMES = { light: "Light", dark: "Dark", auto: "Auto" };
+const THEME_ICONS = {
+  light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6z"/></svg>',
+  auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>'
+};
+let themePref = "auto";
+const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+function applyTheme() {
+  const dark = themePref === "dark" || (themePref === "auto" && !!darkQuery && darkQuery.matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  const b = document.getElementById("themeBtn");
+  if (!b) return;
+  b.innerHTML = THEME_ICONS[themePref] + `<span>${THEME_NAMES[themePref]}</span>`;
+  b.setAttribute("aria-label", `Light or dark: ${THEME_NAMES[themePref]}. Tap to change`);
+  b.title = themePref === "auto" ? "Follows this tablet's light or dark setting" : THEME_NAMES[themePref] + " all the time";
+}
+function cycleTheme() {
+  themePref = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+  try { store.setItem("gb-theme", themePref); } catch (e) {}
+  applyTheme();
+}
 const storeKeys = () => DEMO ? store.keys() : Object.keys(store);
+try { const t = store.getItem("gb-theme"); if (THEMES.includes(t)) themePref = t; } catch (e) {}
+if (darkQuery) { if (darkQuery.addEventListener) darkQuery.addEventListener("change", applyTheme); else if (darkQuery.addListener) darkQuery.addListener(applyTheme); }
+document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+applyTheme();
 
 const FIELDS = [
   ["likes", "Likes"], ["food", "Food"], ["drink", "Drink"], ["notes", "Notes"],

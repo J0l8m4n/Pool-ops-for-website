@@ -689,7 +689,8 @@
     .pool-ring.full .pool-pct strong { font-size: 14px; } }
   .pool-num b { font: 800 32px/1 var(--font-head); color: var(--ink); font-variant-numeric: tabular-nums; }
   .pool-num small { flex-basis: 100%; color: var(--muted); font-size: 13px; }
-  .pool-num small.pool-given { margin-top: -2px; }
+  .pool-num small.pool-given, .pool-num small.pool-split { margin-top: -2px; }
+  .pool-num .pool-n { color: var(--ink); font-weight: 650; }
   .pool-num .pool-miss { color: var(--warn-ink); font-weight: 650; }
   .pool-num em { font: 700 20px/1 var(--font-head); font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
   /* Here now: List or Seating chart */
@@ -2709,6 +2710,11 @@ function poolNumberHTML(all) {
   // Total Chairs Set Up: every chair set up today, for the parties here now and the ones who have left (each party once)
   const today = Object.values(CHECKINS), given = today.reduce((n, e) => n + (chairsOf(e) || 0), 0);
   const leftWith = today.some(e => e.departedAt && chairsOf(e));
+  // ...and how many of them went to residents, hotel guests and (when any) Ocean Club members
+  const srcOf = e => e.src || ({ h: "hotel", r: "res", c: "club" })[String(e.key || "").charAt(0)] || "";
+  const givenTo = src => today.filter(e => srcOf(e) === src).reduce((n, e) => n + (chairsOf(e) || 0), 0);
+  const split = [["Residents", givenTo("res")], ["Hotel guests", givenTo("hotel")], ["Ocean Club", givenTo("club")]]
+    .filter(([l, n]) => n || l !== "Ocean Club");
   const missing = all.filter(e => chairsOf(e) === null && !daybedsOf(e)).length;
   const left = (n, one, many, cap) => n >= 0 ? `<span class="pool-open">${n} ${n === 1 ? one : many} open</span>`
     : `<span class="pool-over">${-n} ${-n === 1 ? one : many} over the ${cap}</span>`;
@@ -2719,7 +2725,8 @@ function poolNumberHTML(all) {
     <small>${left(POOL_CHAIRS - chairs, "chair", "chairs", POOL_CHAIRS)} · ${left(POOL_DAYBEDS - beds, "day bed", "day beds", POOL_DAYBEDS)}
       · ${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
       ? ` · <span class="pool-miss">${missing} with no chairs or day beds entered</span>` : ""}</small>
-    <small class="pool-given" id="poolGiven"><span class="pool-open">Total Chairs Set Up: ${given}</span>${leftWith ? " · including guests who have left" : ""}</small></div>${occupancyRing(chairs, beds)}</div>`;
+    <small class="pool-given" id="poolGiven"><span class="pool-open">Total Chairs Set Up: ${given}</span>${leftWith ? " · including guests who have left" : ""}</small>
+    <small class="pool-split" id="poolSplit">${split.map(([l, n]) => `${l}: <span class="pool-n">${n}</span>`).join(" · ")}</small></div>${occupancyRing(chairs, beds)}</div>`;
 }
 // The circle's color follows how full the pool is: green up to 29%, then blending through yellow (50%) and orange (75%)
 // to red at 100%. Each stop is [percent, [hue, saturation, lightness]]; the track behind the arc is a light tint of it.

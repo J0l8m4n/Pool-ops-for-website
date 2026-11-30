@@ -11,7 +11,17 @@
 <body>
 <title>Guest Book Draft</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap">
+<script>
+// Light or dark, set before the page draws so a dark tablet never flashes white. "gb-theme" holds light, dark or auto
+// (auto = the tablet's own setting); the header's button changes it (see "Light or dark" in the script below).
+(function () {
+  var pre = window.GB_DEMO && typeof window.claude === "undefined" ? "gb-demo:" : "", t = "auto";
+  try { t = localStorage.getItem(pre + "gb-theme") || "auto"; } catch (e) {}
+  var dark = t === "dark" || (t !== "light" && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+})();
+</script>
 <style>
   /* "BB back drop" theme (docs/brand/bb-backdrop.md): sky-blue header over a sand page, like the welcome sign.
      Deliberately single-theme for a sunlit pool tablet. The sign's blues are deepened where text sits on them,
@@ -670,13 +680,10 @@
   .pool-ring { position: relative; flex: none; width: 84px; height: 84px; }
   .pool-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
   .pool-ring circle { fill: none; stroke-width: 3.4; }
-  .pool-ring .trk { stroke: var(--pool-line); }
-  .pool-ring .val { stroke: var(--pool); stroke-linecap: round; }
-  .pool-ring.busy .trk { stroke: #f3e0bd; } .pool-ring.busy .val { stroke: #c27803; }
-  .pool-ring.full .trk { stroke: var(--danger-line); } .pool-ring.full .val { stroke: var(--red); }
+  .pool-ring .trk { stroke: var(--ring-trk, var(--pool-line)); }
+  .pool-ring .val { stroke: var(--ring, var(--pool)); stroke-linecap: round; }
   .pool-pct { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .pool-pct strong { font: 800 20px/1 var(--font-head); color: var(--ink); font-variant-numeric: tabular-nums; }
-  .pool-pct span { margin-top: 3px; font-size: 11px; line-height: 1; color: var(--muted); }
   .pool-ring.full .pool-pct strong { font-size: 17px; }   /* 100% and over: three digits */
   @media (max-width: 520px) { .pool-num { padding: 10px 12px 10px 14px; } .pool-ring { width: 70px; height: 70px; } .pool-pct strong { font-size: 17px; }
     .pool-ring.full .pool-pct strong { font-size: 14px; } }
@@ -703,7 +710,8 @@
   .chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .seat-map { display: block; width: 100%; min-width: 560px; max-width: 820px; height: auto; margin: 0 auto; font-family: var(--font); }
   .seat-map .pool { fill: var(--water); stroke: var(--pool-line); stroke-width: 2; }
-  .seat-map .pool-lbl { fill: #a9cfdc; font: 800 34px var(--font-head); letter-spacing: .12em; text-anchor: middle; dominant-baseline: central; }
+  .seat-map .pool-step { fill: none; stroke: var(--pool-line); stroke-width: 1.5; }
+  .seat-map .pool-lbl { fill: #a9cfdc; font: 800 24px var(--font-head); letter-spacing: .12em; text-anchor: middle; dominant-baseline: central; }
   .seat-map .sec-lbl { fill: var(--ink); font: 700 14px var(--font-head); }
   .seat-map .sec-lbl .sub { fill: var(--muted); font: 500 12px var(--font); }
   .seat rect { fill: #eef3f8; stroke: #c6d5e3; stroke-width: 1; }
@@ -717,6 +725,44 @@
   .seat[data-full]:hover rect, .seat[data-full]:focus-visible rect { stroke: var(--ink); stroke-width: 2.5; }
   .seat-map .who { fill: var(--ink); font: 700 11px var(--font); dominant-baseline: central; }
   .seat-map .who.need { fill: var(--red); }
+  .chart-inner { position: relative; width: calc(var(--z, 1) * clamp(560px, 100%, 820px)); margin: 0 auto; padding: 10px; border: 2px solid #111; border-radius: 14px; }
+  .chart-inner .seat-map { max-width: none; }
+  .chart-h { align-items: center; }
+  .chart-t { display: flex; flex-direction: column; gap: 2px; }
+  .zoom { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 1px solid #d3e0ec; border-radius: 999px; background: var(--white); }
+  .zoom button { min-width: 40px; height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--blue-soft); color: var(--blue-dark);
+                 font: 700 20px/1 var(--font); cursor: pointer; }
+  .zoom .zoom-lvl { min-width: 64px; background: none; font-size: 14px; }
+  .zoom button:disabled { opacity: .35; cursor: default; }
+  .chart-inner .seat-map { min-width: 0; }
+  .seat.picked rect { stroke: var(--ink); stroke-width: 3; }
+  /* the bubble: a small card by the tapped seat */
+  .seat-pop { position: absolute; z-index: 5; width: 300px; max-width: calc(100% - 12px); padding: 12px 14px 14px; background: var(--white);
+              border: 1px solid #c9d8e6; border-radius: 14px; box-shadow: 0 10px 30px rgba(22, 60, 96, .22), 0 2px 6px rgba(22, 60, 96, .12); }
+  .seat-pop::before { content: ""; position: absolute; left: calc(var(--arrow, 50%) - 8px); top: -8px; width: 14px; height: 14px; background: var(--white);
+                      border-left: 1px solid #c9d8e6; border-top: 1px solid #c9d8e6; transform: rotate(45deg); }
+  .seat-pop.above::before { top: auto; bottom: -8px; transform: rotate(225deg); }
+  .sp-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--blue-soft);
+          color: var(--blue-dark); font-size: 18px; line-height: 1; cursor: pointer; }
+  .sp-where { margin: 0 40px 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+  .sp-party + .sp-party { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #d3e0ec; }
+  .sp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding-right: 30px; }
+  .sp-name { font: 700 18px/1.2 var(--font-head); color: var(--ink); }
+  .sp-head .g-room { margin-top: 0; }
+  .sp-seat { margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .sp-need { margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--red); }
+  .seat-pop .pills { margin-top: 8px; }
+  .pill.celeb { background: #fdf2cc; color: #7a5600; border: 1px solid #f2c94c; }
+  .sp-cel { margin-top: 6px; font-size: 13px; color: #7a5600; }
+  .sp-prefs { margin-top: 10px; padding: 8px 10px; background: var(--pool-soft); border-radius: 10px; font-size: 14px; color: var(--ink); }
+  .sp-prefs .sp-h { margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--blue-dark); }
+  .sp-prefs div + div:not(.sp-h) { margin-top: 3px; }
+  .sp-prefs span { font-weight: 650; color: var(--muted); }
+  .sp-prefs .sp-fu, .sp-prefs .sp-fu span { color: var(--warn-ink); }
+  .sp-more-n { font-size: 13px; color: var(--blue-dark); }
+  .sp-none { color: var(--muted); }
+  .sp-more { display: block; width: 100%; margin-top: 10px; padding: 11px 14px; border: 0; border-radius: 999px; background: var(--blue); color: #fff;
+             font: 700 15px/1 var(--font); cursor: pointer; }
   .chart-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
   .chart-key i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 4px; vertical-align: -2px; }
   .chart-key .k-open { background: #eef3f8; box-shadow: inset 0 0 0 1px #c6d5e3; }
@@ -804,13 +850,186 @@
   .act, .primary, .ghost, .del, .ci-btn, .add-mem-btn, .mini, .here-btn, .svc-btn, .ltg-btn, .ltg-acts button, .now, .chip span,
   .sheet-f button { border-radius: 999px; }
   .ci-btn, .primary, .act.solid, .add-mem-btn { font-family: var(--font-head); font-weight: 700; }
+  /* a guest with a celebration on today's list: a yellow ring around the card, outside its own border, so a red "needs
+     service" edge still shows */
+  .gcard.celeb.celeb, .gcard.celeb.celeb:hover, .gcard.celeb.celeb:focus { box-shadow: 0 0 0 3px #f2c94c, 0 2px 10px rgba(176, 128, 8, .16); }
+
+  /* ===== Luxury layer: a quieter, resort look over the BB back drop layer. Deep navy and warm ivory, fine brass lines,
+     small corners instead of pills, hairline borders, soft shadows, and a serif (Cormorant Garamond) for titles, names
+     and figures. The palm trees and the pool-to-sand background stay. ===== */
+  :root {
+    --navy: #10263b; --navy-2: #1a3854; --brass: #a8864f; --brass-soft: #d9c7a3; --ivory: #fffdf9; --hair: #e3dccf;
+    --edge: #c8baa1;  /* the outline of the main sections: a fine warm line that sets them off the background */
+    --ink: #172636; --muted: #5d6874; --faint: #8b949c;
+    --blue: #1a3854; --blue-dark: #10263b; --blue-soft: #eef1f3; --blue-line: #e3dccf;
+    --pool: #2b7686; --pool-soft: #edf3f2; --pool-line: #cadfe0; --water: #e7eff0;
+    --white: #fffdfa; --red: #a3291f; --danger-bg: #fbf0ee; --danger-line: #ebcbc5;
+    --ok: #2f6b4f; --ok-ink: #2a5f46; --ok-bg: #eef4f0; --ok-line: #c6dccd;
+    --lift: 0 1px 2px rgba(16,38,59,.05), 0 6px 18px rgba(16,38,59,.06);
+    --shadow: rgba(16,38,59,.06);
+    --font-head: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --font-label: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  html { background: #eee5d5 linear-gradient(180deg, var(--water) 0, var(--water) 170px, #eef1ec 360px, #f5efe5 620px, #eee5d5 100%) no-repeat; }
+
+  /* header: deep navy with a fine brass line under it */
+  header { background: linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%); }
+  header::after { height: 1px; background: var(--brass); }
+  .brand-sub { font: 500 10.5px/1.2 var(--font-label); letter-spacing: .36em; color: var(--brass-soft); opacity: 1; }
+  h1 { font: 600 36px/1 var(--font-head); letter-spacing: .01em; color: #fbf7ef; text-shadow: none; }
+  .sync, .draft-tag, .demo-acts button { border-color: rgba(217,199,163,.5); }
+  .draft-tag, body.demo .draft-tag { background: var(--brass-soft); border-color: var(--brass-soft); color: var(--navy); border-radius: 2px; }
+  .demo-acts button { background: transparent; color: #f3ecdf; border-radius: 3px; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+  .demo-acts button:hover { background: rgba(217,199,163,.16); }
+
+  /* the menu */
+  .nav { border-color: var(--edge); }
+  .nav .tab { border-radius: 3px; }
+  .nav .tab.on { background: var(--navy); color: var(--ivory); }
+  .nav .tab .cnt { background: var(--navy); }
+  @media (min-width: 900px) { .nav { border-radius: 6px; border-color: var(--edge); box-shadow: var(--lift); } }
+
+  /* titles, names and figures in the serif; small labels in spaced capitals */
+  .v-title, .here-h b { font: 600 32px/1.1 var(--font-head); letter-spacing: 0; }
+  .v-sub, .here-h span { font-family: var(--font-label); }
+  .panel-h { background: none; font: 600 20px/1.2 var(--font-head); letter-spacing: .005em; }
+  .panel-h span { font-family: var(--font-label); }
+  .setup-h { font: 600 22px/1.2 var(--font-head); }
+  .setup-k, .kpi span { font: 600 10.5px/1.3 var(--font-label); letter-spacing: .16em; text-transform: uppercase; }
+  .g-name, .sg-name, .ov-name { font-family: var(--font-head); font-weight: 600; font-size: 21px; letter-spacing: .005em; }
+  .gcard.here-mini .g-name, .gcard.compact .g-name { font-size: 22px; }
+  .sheet-h b { font: 600 24px/1.2 var(--font-head); }
+
+  /* cards: warm white, hairline borders, small corners */
+  .panel, .lists, .cl, .b-stat, .bsec, .wx, .setup, .family, .kpi, .gcard, .gcard.compact, .pool-num, .chart-card, .sr-sec, .ltg { border-radius: 6px; }
+  .panel, .lists, .cl, .b-stat, .bsec, .wx, .family, .kpi, .gcard, .pool-num, .chart-card { border-color: var(--edge); box-shadow: var(--lift); }
+  .sr-sec { border-color: var(--edge); }
+  .kpi { border-top: 2px solid var(--brass); }
+  .kpi.alert { border-top-color: var(--red); }
+  .kpi b { font: 600 40px/1 var(--font-head); font-variant-numeric: lining-nums tabular-nums; }
+  .kpi:hover, .gcard.compact:hover, .gcard.here-mini:hover { border-color: #ad9d80; box-shadow: 0 1px 2px rgba(16,38,59,.06), 0 10px 24px rgba(16,38,59,.09); }
+  .sheet { border-radius: 8px 8px 0 0; }
+  @media (min-width: 720px) { .sheet { border-radius: 8px; } }
+
+  /* buttons and tags: small corners, spaced capitals on actions */
+  button, .pill, .chip span, .ov-badge, .sg-room, .bsec > summary .n, .g-room, .here-mode, .zoom { border-radius: 4px !important; }
+  .x { border-radius: 4px; }
+  .act, .ci-btn, .sheet-f button, .here-btn, .ltg-acts button, .ltg-btn, .dep-btn, .sp-more, .hm-btn, .svc-done {
+    font-family: var(--font-label); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; font-size: 12.5px; }
+  .pill { font-weight: 600; letter-spacing: .02em; }
+  input[type=search], .fld input, .fld textarea { border-radius: 4px; border-color: var(--hair); }
+  .with-pre .pre { border-radius: 4px 0 0 4px; border-color: var(--hair); background: #f4efe6; color: var(--navy); }
+  .with-pre input { border-radius: 0 4px 4px 0; }
+  .ov-room { font: 600 26px/1 var(--font-head); border-radius: 3px; background: var(--navy); }
+
+  /* Here now: Pool Number, the switch, the seating chart and its card */
+  .pool-num { border-left: 3px solid var(--brass); }
+  .pool-txt > span { font: 600 24px/1.1 var(--font-head); }
+  .pool-num b, .pool-db strong { font: 600 42px/1 var(--font-head); font-variant-numeric: lining-nums tabular-nums; }
+  .pool-num em { font: 600 22px/1 var(--font-head); }
+  .pool-ring circle { stroke-width: 2.4; }
+  .pool-pct strong { font: 600 26px/1 var(--font-head); font-variant-numeric: lining-nums; }
+  .pool-ring.full .pool-pct strong { font-size: 22px; }
+  .here-mode, .zoom { border-color: var(--edge); }
+  .here-mode { padding: 3px; }
+  .hm-btn.on { background: var(--navy); color: var(--ivory); }
+  .chart-h b { font: 600 26px/1.15 var(--font-head); }
+  .chart-inner { border: 1px solid var(--edge); border-radius: 6px; }
+  .seat rect { fill: #faf7f1; stroke: #d6cdbd; }
+  .seat text { fill: #8a8f94; }
+  .seat-map .sec-lbl { font: 600 18px var(--font-head); }
+  .seat-map .pool-lbl { font: 600 24px var(--font-head); letter-spacing: .32em; fill: #9dbcc3; }
+  .chart-key .k-open { background: #faf7f1; box-shadow: inset 0 0 0 1px #d6cdbd; }
+  .sr-sec h4 { font: 600 19px/1.25 var(--font-head); }
+  .sr-sec h4 span { font-family: var(--font-label); }
+  .seat-pop { border-radius: 6px; border-color: var(--edge); }
+  .sp-name { font: 600 24px/1.15 var(--font-head); }
+  .sp-prefs { border-radius: 4px; background: #f6f1e8; }
+  /* the serif's standard (lining) digits, so figures line up with the words around them */
+  :root { font-variant-numeric: lining-nums; }
+  .pool-num em, .seat-map text, .sp-name, .ov-room, .g-room { font-variant-numeric: lining-nums tabular-nums; }
+  .panel-h, .v-title, .here-h b, .chart-h b, .sr-sec h4 { font-weight: 700; }
+  .wx-t, .cl-top b { font: 700 20px/1.2 var(--font-head); color: var(--ink); }
+  .wx-big { border-radius: 4px; background: var(--pool-soft); }
+  .wx-big b { font: 600 30px/1.05 var(--font-head); font-variant-numeric: lining-nums; }
+  .wx-big span { font: 600 10.5px/1.3 var(--font-label); letter-spacing: .16em; }
+  .wx-h { border-radius: 4px; border-color: var(--hair); }
+  .cl-text { border-radius: 4px; background: #f6f1e8; }
+  .mini, .svc-btn { font-family: var(--font-label); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; font-size: 11.5px; }
+  /* the Guest Book screen and the lists: the same serif names, figures and headings */
+  .br-name { font: 600 20px/1.2 var(--font-head); letter-spacing: .005em; }
+  .lists-t, .bsec > summary { font: 700 20px/1.2 var(--font-head); color: var(--ink); }
+  .bsec > summary .n { font-family: var(--font-label); }
+  .b-stat { border-radius: 6px; border-color: var(--edge); border-top: 2px solid var(--brass); box-shadow: var(--lift); }
+  .b-stat b { font: 600 34px/1.05 var(--font-head); font-variant-numeric: lining-nums tabular-nums; }
+  .b-stat span { font: 600 10.5px/1.3 var(--font-label); letter-spacing: .16em; color: var(--muted); }
+  .lists .act { border-radius: 4px; }
+  /* the font shorthands above reset the digit style, so the serif's standard digits are set again last */
+  h1, .v-title, .here-h b, .panel-h, .setup-h, .g-name, .sg-name, .br-name, .sheet-h b, .lists-t, .bsec > summary, .wx-t, .cl-top b,
+  .pool-txt > span, .chart-h b, .sr-sec h4, .sp-name, .seat-map .sec-lbl, .seat-map .pool-lbl { font-variant-numeric: lining-nums; }
+  /* each room's registered guests, beside or under its number */
+  .g-rm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .g-ppl { font: 600 12px/1.2 var(--font-label); color: var(--muted); letter-spacing: .02em; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+  .br-room .br-ppl { display: block; margin-top: 3px; font: 500 11px/1.2 var(--font-label); color: var(--muted); white-space: nowrap; }
+  .ov-room small { display: block; margin-top: 6px; font: 600 10.5px/1.1 var(--font-label); letter-spacing: .04em; opacity: .85; white-space: nowrap; }
+  .sr-ppl { font-size: inherit; font-weight: 500; color: var(--muted); }
+  /* phone: a smaller title so the header stays on one line */
+  @media (max-width: 600px) {
+    h1 { font-size: 30px; white-space: nowrap; }
+    .brand-sub { letter-spacing: .22em; font-size: 9.5px; }
+    header .inner { flex-wrap: wrap; row-gap: 8px; }
+    .hmeta { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .hmeta .sync { margin-top: 0; }
+  }
+
+  /* ===== Light or dark: the header's button, and the luxury look at night (data-theme="dark" on the page) ===== */
+  .theme-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid rgba(217,199,163,.5); background: transparent;
+               color: #f3ecdf; font: 600 11px/1 var(--font-label); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .theme-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .theme-btn svg .fill { fill: currentColor; stroke: none; }
+  .theme-btn:hover { background: rgba(217,199,163,.16); }
+  .hmeta .hrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+  .hmeta .hrow .sync { margin-top: 0; }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --navy: #08121b; --navy-2: #0e1d2b; --brass: #b8955a; --brass-soft: #d9c7a3; --ivory: #ece6da; --hair: #26374a; --edge: #3a5067;
+    --ink: #ebe5d9; --muted: #a2acb6; --faint: #78838e;
+    --blue: #c9ab72; --blue-dark: #dcc89f; --blue-soft: #1b2b3b; --blue-line: #26374a;
+    --pool: #2f8595; --pool-soft: #142c36; --pool-line: #2b4f5a; --water: #0d1d28;
+    --white: #132030; --on-accent: #0f1c28; --red: #e07a6e; --danger-bg: #2b1715; --danger-line: #5b2d28;
+    --ok: #5aa982; --ok-ink: #93d2b0; --ok-bg: #142820; --ok-line: #2d5242;
+    --warn-ink: #e3bf78; --warn-bg: #2a2214; --warn-line: #5b4828;
+    --res: #b7acf2; --res-bg: #231f3b; --mark: #4b4018;
+    --lift: 0 1px 2px rgba(0,0,0,.45), 0 8px 22px rgba(0,0,0,.35); --shadow: rgba(0,0,0,.4);
+    --head: #08121b; --head-ink: #f3ecdf;
+    background: #15130f linear-gradient(180deg, #0b1924 0, #0b1924 170px, #0d1921 360px, #121519 620px, #15130f 100%) no-repeat;
+  }
+  /* the palm trees as soft, light silhouettes against the night */
+  [data-theme="dark"] body::before, [data-theme="dark"] body::after { filter: invert(1) sepia(.4) brightness(1.6); }
+  [data-theme="dark"] .kpi:hover, [data-theme="dark"] .gcard.compact:hover, [data-theme="dark"] .gcard.here-mini:hover { border-color: #557089; }
+  [data-theme="dark"] .sp-prefs, [data-theme="dark"] .cl-text, [data-theme="dark"] .with-pre .pre { background: #1b2a39; }
+  /* reds at night: a deep red with ivory words for the alerts and Depart; the lighter red stays for words on dark */
+  [data-theme="dark"] .dep-btn { background: #8f2f26; color: #f7ebe7; }
+  [data-theme="dark"] .dep-btn:hover { background: #a4372d; }
+  [data-theme="dark"] .ltg.on { background: #7a241d; color: #f7ebe7; }
+  [data-theme="dark"] .ltg-acts button { border-color: #f7ebe7; color: #f7ebe7; }
+  [data-theme="dark"] .ltg-acts button.solid { background: #f7ebe7; color: #7a241d; }
+  [data-theme="dark"] .ltg-acts button:focus-visible { outline-color: #f7ebe7; }
+  [data-theme="dark"] .sheet-bg { background: rgba(0,0,0,.6); }
+  [data-theme="dark"] .seat.s-open rect { fill: #1a2836; stroke: #34475a; }
+  [data-theme="dark"] .seat.s-open text { fill: #8d99a5; }
+  [data-theme="dark"] .seat.s-need rect, [data-theme="dark"] .chart-key .k-need { fill: #a33a30; background: #a33a30; }
+  [data-theme="dark"] .chart-key .k-open { background: #1a2836; box-shadow: inset 0 0 0 1px #34475a; }
+  [data-theme="dark"] .pool-ring .trk { opacity: .3; }
+  [data-theme="dark"] .seat-map .pool-lbl { fill: #5f8d98; }
 </style>
 <header><div class="inner">
   <div class="titles">
     <div class="brand-sub">Pool &amp; Beach Operations</div>
     <h1>Guest Book <span class="draft-tag">Draft</span></h1>
   </div>
-  <div class="hmeta"><div class="count" id="count"></div><div class="sync" id="sync"><i></i><span>Connecting to database…</span></div></div>
+  <div class="hmeta"><div class="count" id="count"></div><div class="hrow"><div class="sync" id="sync"><i></i><span>Connecting to database…</span></div>
+    <button type="button" class="theme-btn" id="themeBtn"></button></div></div>
 </div></header>
 <div class="shell">
 <nav class="nav" aria-label="Sections">
@@ -915,7 +1134,34 @@ function demoStorage() {
 // storage under the "gb-demo:" prefix. (If the browser blocks storage, `store` is null and each use fails quietly, as before.)
 let store = null;
 try { store = DEMO ? demoStorage() : window.localStorage; } catch (e) {}
+// ---- Light or dark: the header button goes Light, Dark, Auto (the tablet's own setting); each tablet keeps its choice ----
+const THEMES = ["light", "dark", "auto"], THEME_NAMES = { light: "Light", dark: "Dark", auto: "Auto" };
+const THEME_ICONS = {
+  light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6z"/></svg>',
+  auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>'
+};
+let themePref = "auto";
+const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+function applyTheme() {
+  const dark = themePref === "dark" || (themePref === "auto" && !!darkQuery && darkQuery.matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  const b = document.getElementById("themeBtn");
+  if (!b) return;
+  b.innerHTML = THEME_ICONS[themePref] + `<span>${THEME_NAMES[themePref]}</span>`;
+  b.setAttribute("aria-label", `Light or dark: ${THEME_NAMES[themePref]}. Tap to change`);
+  b.title = themePref === "auto" ? "Follows this tablet's light or dark setting" : THEME_NAMES[themePref] + " all the time";
+}
+function cycleTheme() {
+  themePref = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+  try { store.setItem("gb-theme", themePref); } catch (e) {}
+  applyTheme();
+}
 const storeKeys = () => DEMO ? store.keys() : Object.keys(store);
+try { const t = store.getItem("gb-theme"); if (THEMES.includes(t)) themePref = t; } catch (e) {}
+if (darkQuery) { if (darkQuery.addEventListener) darkQuery.addEventListener("change", applyTheme); else if (darkQuery.addListener) darkQuery.addListener(applyTheme); }
+document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+applyTheme();
 
 const FIELDS = [
   ["likes", "Likes"], ["food", "Food"], ["drink", "Drink"], ["notes", "Notes"],
@@ -1081,17 +1327,18 @@ async function connect() {
     clearTimeout(timer);
     setSync("off", "Database disconnected — saving on this device");
   });
-  db.doc("weather/now").onSnapshot(snap => {
+  if (!SERVER) db.doc("weather/now").onSnapshot(snap => {        // on the pool's server the page fetches the weather itself
     if (!snap.exists) return;
     WX = JSON.parse(JSON.stringify(snap.data()));
     try { store.setItem("gb-wx", JSON.stringify(WX)); } catch (e) {}
     renderWx(); renderSetup();
   }, () => {});
-  for (const k of ["staff", "auto"]) db.doc("lightning/" + k).onSnapshot(snap => {
+  for (const k of SERVER ? ["staff"] : ["staff", "auto"]) db.doc("lightning/" + k).onSnapshot(snap => {
     LTG[k] = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null;
     renderSetup();
   }, () => {});
   subscribeDay();
+  if (SERVER) startServerFeeds();
 }
 // Re-render now, or as soon as the open sheet closes so it isn't redrawn under the attendant's finger.
 function refreshSoon() { if (sheetBg.hidden) render(qEl.value); else pendingRender = true; }
@@ -1103,10 +1350,10 @@ function refreshSoon() { if (sheetBg.hidden) render(qEl.value); else pendingRend
 //   checkins/<day>/entries/<id>   one document per check-in, so two tablets never overwrite each other
 let dayUnsubs = [];
 function subscribeDay() {
-  dayUnsubs.forEach(stop => { try { stop(); } catch (e) {} });
+  dayUnsubs.forEach(stop => { try { if (stop) stop(); } catch (e) {} });
   const day = DAY_KEY;
   dayUnsubs = [
-    db.doc("setup/" + day).onSnapshot(snap => {
+    !SERVER && db.doc("setup/" + day).onSnapshot(snap => {
       SETUP = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : (snap.metadata.fromCache ? SETUP : null);
       try { store.setItem("gb-setup", JSON.stringify(SETUP)); } catch (e) {}
       renderSetup();
@@ -1152,7 +1399,7 @@ function startNewDay() {
   selKey = null; qEl.value = ""; showExample = false;
   resetMatches(); pruneDayStorage();
   if (db) subscribeDay();
-  else if (STANDALONE) standaloneWeatherUpdate();
+  if (STANDALONE || SERVER) standaloneWeatherUpdate();
   renderSetup(); renderWx();
   refreshSoon();
 }
@@ -1331,6 +1578,10 @@ function lightningAction(act) {
 //   lightning                   NOAA GOES-19 lightning mapper files, every minute (same rules as tools/glm_lightning.py)
 // Lists, check-ins and saved profiles are kept in this browser only.
 const STANDALONE = typeof window.claude === "undefined";
+// On the pool's own server (server/server.js, on Render) the page is given a database that the server keeps in Postgres
+// (server/gb-db.js, which sets GB_SERVER). Lists, check-ins and profiles are shared by every tablet through it, like on
+// claude.ai; the weather, Today's setup and lightning come straight from the weather service and NOAA, like on the website.
+const SERVER = !STANDALONE && window.GB_SERVER === true;
 const POOL = { lat: 25.8918, lon: -80.1247 };
 const NWS = "https://api.weather.gov", GLM_BUCKET = "https://noaa-goes19.s3.amazonaws.com";
 const H5WASM = "https://cdn.jsdelivr.net/npm/h5wasm@0.10.3/dist/esm/hdf5_hl.js";
@@ -1531,6 +1782,16 @@ async function standaloneWeatherUpdate() {
     }
   } catch (e) { /* the weather card says when its last update was */ }
   renderWx(); renderSetup();
+}
+function startServerFeeds() {
+  document.getElementById("saveNote").textContent = "Saved to the pool's database and shared by every tablet.";
+  document.getElementById("savedRules").textContent = "Saved automatically at main pool check-in, in the pool's database and shared by every tablet. "
+    + "Guests with no main pool check-in for a week, or past their check-out date, move to Archived. Hotel guests you've added preferences to stay here.";
+  document.getElementById("archRules").textContent = "Guests with no main pool check-in for a week, or past their check-out date. Nothing here is deleted, and checking them in again moves them back.";
+  standaloneWeatherUpdate(); glmCheck();
+  setInterval(standaloneWeatherUpdate, 15 * 60 * 1000);
+  setInterval(glmCheck, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) glmCheck(); });
 }
 function startStandalone() {
   setSync("local", "Saved on this tablet");
@@ -2109,6 +2370,19 @@ function party(g) {
   if (!a && !k) return "";
   return [a ? a + (a === 1 ? " adult" : " adults") : "", k ? k + (k === 1 ? " child" : " children") : ""].filter(Boolean).join(" · ");
 }
+// Everyone registered in a room: the reservation's adults and children, and those of every reservation sharing the room.
+const headCount = x => (x.adults || 0) + (x.kids || 0) + (x.youth || 0);
+function roomGuests(g) { return g ? headCount(g) + (g.sharers || []).reduce((n, x) => n + headCount(x), 0) : 0; }
+// a check-in without its list entry: its party as written at check-in ("2 adults · 1 child")
+function entryGuests(e) { return (String((e && e.party) || "").match(/\d+/g) || []).reduce((n, x) => n + Number(x), 0); }
+const partyGuests = (e, g) => g ? roomGuests(g) : entryGuests(e);
+const guestsTxt = n => n ? n + (n === 1 ? " guest" : " guests") : "";
+const guestsTitle = n => n + " registered " + (n === 1 ? "guest" : "guests") + " in this room";
+// the count beside a room badge: "3 guests"
+function guestsTag(n) { return n ? `<span class="g-ppl" title="${guestsTitle(n)}">${guestsTxt(n)}</span>` : ""; }
+// the whole room's party, sharers included: "4 adults · 2 children"
+function roomParty(g) { const all = [g, ...(g.sharers || [])];
+  return party({ adults: all.reduce((n, x) => n + (x.adults || 0), 0), kids: all.reduce((n, x) => n + (x.kids || 0) + (x.youth || 0), 0) }); }
 // last names a guest can be found by
 function lastNames(g) {
   if (g.src === "hotel") return [g.last.toLowerCase(), ...(g.sharers || []).map(x => x.last.toLowerCase())];
@@ -2244,9 +2518,9 @@ function guestCard(g, opts = {}) {
     : `<button class="ci-btn" data-ci="${esc(k)}">Check in</button>`;
   const roomLbl = roomLabel(g);
   if (opts.compact) return compactCard(g, { k, ci, fam, blocked, notes, btn, roomLbl });
-  return `<div class="gcard${isHere(ci) ? " in" : ""}${isHere(ci) && ci.need ? " needs" : ""}${blocked && !ci ? " blocked" : ""}" data-open="${esc(k)}" tabindex="0" role="button" aria-label="Open ${esc(gName(g))}">
+  return `<div class="gcard${celebrating(g) ? " celeb" : ""}${isHere(ci) ? " in" : ""}${isHere(ci) && ci.need ? " needs" : ""}${blocked && !ci ? " blocked" : ""}" data-open="${esc(k)}" tabindex="0" role="button" aria-label="Open ${esc(gName(g))}">
     <div class="g-top"><div class="g-who"><div class="g-name">${esc(gName(g))}</div>${(g.sharers || []).length ? `<div class="g-with">with ${esc(g.sharers.map(x => x.last).join(", "))}</div>` : ""}
-      <span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span>
+      <div class="g-rm"><span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span>${guestsTag(roomGuests(g))}</div>
       ${ci && ci.seat ? `<div class="g-seat">${esc(seatText(ci.seat))}</div>` : ""}</div>${btn}</div>
     <div class="pills">${pills.join("")}</div>
     ${notes ? `<div class="g-notes">${notes}</div>` : ""}
@@ -2259,10 +2533,13 @@ function guestCard(g, opts = {}) {
 }
 // Check-in tab card: the facts needed at the gate, plus the service line once checked in. Tapping it shows the rest.
 const ciOpen = new Set();
+// A birthday, anniversary, honeymoon, wedding or other celebration in the guest's notes on today's list: their cards get
+// a yellow ring (class "celeb"), on the Check-in tab and in Here now.
+const celebrating = g => !!g && (g.notes || []).some(n => CELEB.test(n) && !WARNING.test(n));
 // True when someone has saved real preferences (not just the profile check-in makes on its own).
 const hasPrefs = f => PREF_KEYS.some(([k]) => f[k]) || (f.members || []).some(m => m.drink || m.food || m.likes || m.notes || m.followUp);
 function compactCard(g, { k, ci, fam, blocked, notes, btn, roomLbl }) {
-  const open = ciOpen.has(k), n = (g.notes || []).length, celeb = (g.notes || []).some(x => CELEB.test(x));
+  const open = ciOpen.has(k), n = (g.notes || []).length, celeb = celebrating(g);
   const key = [];
   if (blocked) key.push('<span class="pill no">No pool access · short-term rental</span>');
   if ((g.notes || []).some(n => WARNING.test(n)) || famWarnings(fam).length) key.push('<span class="pill warnf">Warning on file</span>');
@@ -2288,10 +2565,10 @@ function compactCard(g, { k, ci, fam, blocked, notes, btn, roomLbl }) {
         ${ci ? `<button class="g-link" data-seat="${esc(k)}">${ci.seat ? "Change seat" : "Add seat"}</button>` : ""}
         <button class="g-link" data-full="${esc(k)}">Full details and notes</button></div>
     </div>` : "";
-  return `<div class="gcard compact${open ? " open" : ""}${isHere(ci) ? " in" : ""}${isHere(ci) && ci.need ? " needs" : ""}${blocked && !ci ? " blocked" : ""}" data-expand="${esc(k)}"
-      tabindex="0" role="button" aria-expanded="${open}" aria-label="${esc(gName(g))}, ${esc(roomLbl)}. ${open ? "Hide" : "Show"} details">
+  return `<div class="gcard compact${open ? " open" : ""}${celeb ? " celeb" : ""}${isHere(ci) ? " in" : ""}${isHere(ci) && ci.need ? " needs" : ""}${blocked && !ci ? " blocked" : ""}" data-expand="${esc(k)}"
+      tabindex="0" role="button" aria-expanded="${open}" aria-label="${esc(gName(g))}, ${esc(roomLbl)}${roomGuests(g) ? ", " + guestsTitle(roomGuests(g)) : ""}. ${open ? "Hide" : "Show"} details">
     <div class="g-top"><div class="g-who">
-        <div class="g-line"><span class="g-name">${esc(gName(g))}</span><span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span></div>
+        <div class="g-line"><span class="g-name">${esc(gName(g))}</span><span class="g-room${g.src === "res" ? " res" : ""}">${esc(roomLbl)}</span>${guestsTag(roomGuests(g))}</div>
         ${(g.sharers || []).length ? `<div class="g-with">with ${esc(g.sharers.map(x => x.last).join(", "))}</div>` : ""}
         ${key.length ? `<div class="pills">${key.join("")}</div>` : ""}
       </div><div class="g-side">${btn}<span class="g-more">${open ? "Hide details" : "Show details"}</span></div></div>
@@ -2361,13 +2638,14 @@ function checkedCards() {
     const g = byKey.get(e.key);
     if (!hereOpen.has(e.key)) {
       const nm = g ? guestPerson(g) : firstLast(e.name);
-      return `<div class="gcard here-mini${e.need ? " needs" : ""}" data-hexpand="${esc(e.key)}" tabindex="0" role="button" aria-expanded="false"
-          aria-label="${esc(nm)}${e.need ? ", needs " + esc(e.need.what) : ""}. Show details">
+      const cel = celebrating(g);
+      return `<div class="gcard here-mini${e.need ? " needs" : ""}${cel ? " celeb" : ""}" data-hexpand="${esc(e.key)}" tabindex="0" role="button" aria-expanded="false"
+          ${cel ? 'title="Celebration on today\'s list" ' : ""}aria-label="${esc(nm)}${cel ? ", celebrating" : ""}${e.need ? ", needs " + esc(e.need.what) : ""}. Show details">
         <div class="g-line"><span class="g-name">${esc(nm)}</span>${departBtn(e.key, nm)}<span class="g-more" aria-hidden="true"></span></div></div>`;
     }
     const hide = `${departBtn(e.key, g ? guestPerson(g) : firstLast(e.name))}<button class="g-link" data-hcollapse="${esc(e.key)}">Hide details</button>`;
     return g ? guestCard(g, { hideBtn: hide })
-      : `<div class="gcard in${e.need ? " needs" : ""}"><div class="g-top"><div class="g-who"><div class="g-name">${esc(e.name)}</div><span class="g-room">${esc(e.room)}</span>
+      : `<div class="gcard in${e.need ? " needs" : ""}"><div class="g-top"><div class="g-who"><div class="g-name">${esc(e.name)}</div><div class="g-rm"><span class="g-room">${esc(e.room)}</span>${guestsTag(entryGuests(e))}</div>
        ${e.seat ? `<div class="g-seat">${esc(seatText(e.seat))}</div>` : ""}</div>
        <button class="ci-btn done" data-ci="${esc(e.key)}">✓ ${esc(tStr(e.at))}</button></div>${serviceHTML(e.key, e)}<div class="g-foot">${hide}</div></div>`;
   });
@@ -2388,20 +2666,21 @@ function departedHTML() {
     (gone.length ? `<div class="dep-list">${gone.map(e => { const g = byKey.get(e.key);
         return `<div class="dep-row">
           <div class="dep-l1"><span class="dep-name">${esc(g ? guestPerson(g) : firstLast(e.name))}</span><span class="dep-time">Departed ${esc(tStr(e.departedAt))}</span></div>
-          <div class="dep-l2"><span class="dep-room">${esc(e.room)}</span><span class="dep-seat">${esc(departedSeat(e.seat))}</span>
+          <div class="dep-l2"><span class="dep-room">${esc([e.room, guestsTxt(partyGuests(e, g))].filter(Boolean).join(" · "))}</span><span class="dep-seat">${esc(departedSeat(e.seat))}</span>
             <button type="button" class="g-link" data-undepart="${esc(e.key)}">Undo</button></div></div>`; }).join("")}</div>`
       : `<div class="ci-hint">Nobody has departed yet. Tap the red Depart button when a guest leaves the pool.</div>`) + `</section>`;
 }
 // Pool Number: the chairs entered for everyone checked in now (departed guests don't count). It is worked out from the
 // check-ins each time Here now is drawn, so it follows every check-in, seat change, departure and other tablet's update.
 // The main pool's sections, from the pool chart (docs/pool-chart.md). Section 5 is a row of 20 chairs along the back
-// and, in front of them, a row of 9 day beds (DB1-9), all across the top. In front of those, Section 3's chairs (left)
+// and, in front of them, 9 day beds (DB1-9) in two groups: 4 over Section 3 and 5 over Section 4, with the same gap
+// between them as between those sections' chairs. In front of those, Section 3's chairs (left)
 // and Section 4's (right) face the pool. Sections 2 and 1 run down the left side, 3 day beds each on the outside,
 // behind the chairs; their chairs and day beds count up from the bottom (chair 1 and DB1 are the lowest).
 // Along the top, chairs and day beds count left to right. Change the counts here and everything follows: Pool
 // Number, the occupancy circle and the seating chart.
 const POOL_MAP = [
-  { section: "5", side: "back", chairs: 20, daybeds: 9 },
+  { section: "5", side: "back", chairs: 20, daybeds: 9, bedGroups: [4, 5] },
   { section: "3", side: "top", chairs: 8 },
   { section: "4", side: "top", chairs: 8 },
   { section: "2", side: "left", chairs: 8, daybeds: 3, countUp: true },
@@ -2437,17 +2716,31 @@ function poolNumberHTML(all) {
       · ${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
       ? ` · <span class="pool-miss">${missing} with no chairs or day beds entered</span>` : ""}</small></div>${occupancyRing(chairs, beds)}</div>`;
 }
-// The occupancy circle beside Pool Number: the share of the main pool's 52 chairs and 15 day beds in use, together.
-// Pool blue while there's room, amber from 80%, red when full, or when either the chairs or the day beds are over.
-// Past 100% the circle stays closed and the figure says how far over.
+// The circle's color follows how full the pool is: green up to 29%, then blending through yellow (50%) and orange (75%)
+// to red at 100%. Each stop is [percent, [hue, saturation, lightness]]; the track behind the arc is a light tint of it.
+const RING_STOPS = [[29, [140, 55, 36]], [50, [45, 92, 45]], [75, [24, 88, 48]], [100, [4, 72, 44]]];
+function ringColor(pct) {
+  const p = Math.max(0, Math.min(100, pct));
+  let c = RING_STOPS[0][1];
+  for (let i = 1; i < RING_STOPS.length && p > RING_STOPS[i - 1][0]; i++) {
+    const [p0, c0] = RING_STOPS[i - 1], [p1, c1] = RING_STOPS[i], t = Math.min(1, (p - p0) / (p1 - p0));
+    c = c0.map((v, j) => v + (c1[j] - v) * t);
+  }
+  const [h, sat, l] = c.map(v => Math.round(v));
+  return { stroke: `hsl(${h}, ${sat}%, ${l}%)`, track: `hsl(${h}, ${Math.round(sat * .55)}%, 89%)` };
+}
+// The occupancy circle beside Pool Number: the share of the main pool's 52 chairs and 15 day beds in use, together,
+// colored by ringColor; red when full, or when either the chairs or the day beds are over. Past 100% the circle stays
+// closed and the figure says how far over.
 function occupancyRing(chairs, beds = 0) {
   const cap = POOL_CHAIRS + POOL_DAYBEDS, pct = Math.round((chairs + beds) / cap * 100);
   const lvl = pct >= 100 || chairs > POOL_CHAIRS || beds > POOL_DAYBEDS ? "full" : pct >= 80 ? "busy" : "ok";
+  const col = ringColor(lvl === "full" ? 100 : pct);
   const arc = pct <= 0 ? "" : pct >= 100 ? `<circle class="val" cx="18" cy="18" r="15.9155"/>`
     : `<circle class="val" cx="18" cy="18" r="15.9155" stroke-dasharray="${pct} 100"/>`;
-  return `<div class="pool-ring ${lvl}" id="poolRing" role="img" title="${chairs} of ${POOL_CHAIRS} chairs and ${beds} of ${POOL_DAYBEDS} day beds taken"
+  return `<div class="pool-ring ${lvl}" id="poolRing" style="--ring: ${col.stroke}; --ring-trk: ${col.track}" role="img" title="${chairs} of ${POOL_CHAIRS} chairs and ${beds} of ${POOL_DAYBEDS} day beds taken"
     aria-label="Pool occupancy: ${pct}% of ${POOL_CHAIRS} chairs and ${POOL_DAYBEDS} day beds (${chairs} chairs and ${beds} day beds taken)"><svg viewBox="0 0 36 36" aria-hidden="true">
-    <circle class="trk" cx="18" cy="18" r="15.9155"/>${arc}</svg><div class="pool-pct" aria-hidden="true"><strong>${pct}%</strong><span>full</span></div></div>`;
+    <circle class="trk" cx="18" cy="18" r="15.9155"/>${arc}</svg><div class="pool-pct" aria-hidden="true"><strong>${pct}%</strong></div></div>`;
 }
 // ---- Seating chart: the main pool as drawn on the pool chart, every chair and day bed, filled in for who's there ----
 // "5-8" -> [5, 6, 7, 8]; "12, 13" -> [12, 13]; "1-2, 5" -> [1, 2, 5]
@@ -2481,8 +2774,16 @@ function seatLayout() {
     secLabels.push({ text: "Section " + s.section, x: LEFT - 12, y: y + CD / 2 + 5, anchor: "end" });
     y += CD + 26;
     if (s.daybeds) {
-      const bw = (topW - DB_GAP * (s.daybeds - 1)) / s.daybeds;
-      for (let n = 1; n <= s.daybeds; n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "top", x: LEFT + (n - 1) * (bw + DB_GAP), y, w: bw, h: DB_H });
+      // One row across the top, or (bedGroups) one group over each front section's chairs, numbered on from group to group.
+      const inset = tops.length ? (secW / tops[0].chairs - Math.min(secW / tops[0].chairs - 6, 34)) / 2 : 0;   // chairs' side margin
+      const groups = s.bedGroups && s.bedGroups.length === tops.length
+        ? s.bedGroups.map((count, i) => ({ count, x0: LEFT + i * (secW + WALK) + inset, w: secW - 2 * inset }))
+        : [{ count: s.daybeds, x0: LEFT, w: topW }];
+      let n = 1;
+      for (const g of groups) {
+        const bw = (g.w - DB_GAP * (g.count - 1)) / g.count;
+        for (let j = 0; j < g.count; j++, n++) seats.push({ id: s.section + ":d" + n, section: s.section, kind: "d", n, side: "top", x: g.x0 + j * (bw + DB_GAP), y, w: bw, h: DB_H });
+      }
       secLabels.push({ text: "Section " + s.section, sub: "day beds", x: LEFT - 12, y: y + 18, anchor: "end" });
       y += DB_H + 10;
     }
@@ -2511,9 +2812,37 @@ function seatLayout() {
     y += span + GAP;
   }
   const H = Math.max(y - GAP, TOP + 300) + PAD;
-  seatGeo = { W: LEFT + topW + PAD, H, seats, secLabels, pool: { x: LEFT, y: TOP, w: topW, h: H - PAD - TOP },
+  const IN_X = 64, IN_TOP = 46, IN_BOTTOM = 30;           // the deck inside the seats, where the pool is drawn
+  seatGeo = { W: LEFT + topW + PAD, H, seats, secLabels,
+    pool: { x: LEFT + IN_X, y: TOP + IN_TOP, w: topW - 2 * IN_X, h: H - PAD - TOP - IN_TOP - IN_BOTTOM },
     leftNameX: 62 + CD + 8, leftNameW: LEFT - 12 - (62 + CD + 8) };
   return seatGeo;
+}
+// The main pool's outline, traced from an aerial photo and laid on its side: a long pool lying left to right, with
+// rounded corners, a rounded bulge with steps on its top and bottom edges a little left of the middle, and one at
+// each end. It is centered on the deck box (box), a little deeper than the real pool so its label fits.
+// Returns the outline, the step lines inside each bulge, and the center for the label.
+function poolShape(box) {
+  const r = n => Math.round(n * 10) / 10;
+  const W = Math.min(box.h / 1.65, box.w * .32);     // the pool's depth, top edge to bottom edge
+  const endDepth = W * .24, L = Math.min(box.w - 2 * endDepth, W / .36);
+  const x0 = box.x + (box.w - L) / 2, x1 = x0 + L, cy = box.y + box.h / 2, y0 = cy - W / 2, y1 = cy + W / 2;
+  const c = W * .16;                                   // corner radius
+  const xL = x0 + L * .47, s = L * .1, d = W * .3;     // the top and bottom bulges: middle, half their length, how far out
+  const se = W * .3;                                   // the end bulges: half their height (endDepth deep)
+  const outline = `M${r(x0 + c)} ${r(y0)}H${r(xL - s)}A${r(s)} ${r(d)} 0 0 1 ${r(xL + s)} ${r(y0)}H${r(x1 - c)}`
+    + `A${r(c)} ${r(c)} 0 0 1 ${r(x1)} ${r(y0 + c)}V${r(cy - se)}A${r(endDepth)} ${r(se)} 0 0 1 ${r(x1)} ${r(cy + se)}V${r(y1 - c)}`
+    + `A${r(c)} ${r(c)} 0 0 1 ${r(x1 - c)} ${r(y1)}H${r(xL + s)}A${r(s)} ${r(d)} 0 0 1 ${r(xL - s)} ${r(y1)}H${r(x0 + c)}`
+    + `A${r(c)} ${r(c)} 0 0 1 ${r(x0)} ${r(y1 - c)}V${r(cy + se)}A${r(endDepth)} ${r(se)} 0 0 1 ${r(x0)} ${r(cy - se)}V${r(y0 + c)}`
+    + `A${r(c)} ${r(c)} 0 0 1 ${r(x0 + c)} ${r(y0)}Z`;
+  const steps = [];
+  for (const k of [9, 18]) {                           // two steps inside each bulge
+    steps.push(`M${r(xL - s + k)} ${r(y0)}A${r(s - k)} ${r(d - k)} 0 0 1 ${r(xL + s - k)} ${r(y0)}`);
+    steps.push(`M${r(xL + s - k)} ${r(y1)}A${r(s - k)} ${r(d - k)} 0 0 1 ${r(xL - s + k)} ${r(y1)}`);
+    steps.push(`M${r(x1)} ${r(cy - se + k)}A${r(endDepth - k)} ${r(se - k)} 0 0 1 ${r(x1)} ${r(cy + se - k)}`);
+    steps.push(`M${r(x0)} ${r(cy + se - k)}A${r(endDepth - k)} ${r(se - k)} 0 0 1 ${r(x0)} ${r(cy - se + k)}`);
+  }
+  return { d: outline, steps, cx: r(x0 + L / 2), cy: r(cy) };
 }
 // Who sits where, from today's check-ins: seat id -> parties, plus the parties the chart can't place and why.
 function seatOccupancy(all) {
@@ -2547,12 +2876,14 @@ function seatOccupancy(all) {
 }
 function seatingChartHTML(all) {
   const L = seatLayout(), { occ, off } = seatOccupancy(all), byKey = new Map(allGuests().map(g => [gKey(g), g]));
-  const who = e => { const g = byKey.get(e.key); return { last: shortLast(e, g), room: roomShort(e, g), full: g ? guestPerson(g) : firstLast(e.name) }; };
+  const who = e => { const g = byKey.get(e.key); return { last: shortLast(e, g), room: roomShort(e, g), full: g ? guestPerson(g) : firstLast(e.name), n: partyGuests(e, g) }; };
   const fits = (t, w, px = 11) => t.length * px * .6 <= w;           // a rough width for the chart's text
   const seatName = st => st.kind === "d" ? "DB" + st.n : "Chair " + st.n;
+  const picked = new Set(chartPop && occ.has(chartPop) ? occ.get(chartPop) : []);
+  if (chartPop && !picked.size) chartPop = null;                       // the party left or moved: close the bubble
   const seats = L.seats.map(st => {
     const list = occ.get(st.id) || [], e = list[0];
-    const cls = !e ? "s-open" : list.length > 1 ? "s-two" : e.need ? "s-need" : "s-in";
+    const cls = (!e ? "s-open" : list.length > 1 ? "s-two" : e.need ? "s-need" : "s-in") + (list.some(x => picked.has(x)) ? " picked" : "");
     const tip = `Section ${st.section}, ${seatName(st)}: ` + (e ? list.map(x => `${who(x).full}, ${who(x).room}${x.need ? `, needs ${x.need.what}` : ""}`).join(" and also ") : "open");
     const cx = st.x + st.w / 2, cy = st.y + st.h / 2;
     let inner = `<text x="${cx}" y="${cy}">${st.kind === "d" ? "DB" + st.n : st.n}</text>`;
@@ -2560,8 +2891,8 @@ function seatingChartHTML(all) {
       const nm = list.length > 1 ? "Two parties" : who(e).last;
       inner = `<text x="${cx}" y="${st.y + 15}">DB${st.n}</text>` + (fits(nm, st.w - 6, 10) ? `<text class="nm" x="${cx}" y="${st.y + 32}">${esc(nm)}</text>` : "");
     }
-    return `<g class="seat ${cls}" data-sid="${st.id}"${e ? ` data-full="${esc(e.key)}" tabindex="0" role="button" aria-label="${esc(tip)}"` : ` aria-hidden="true"`}><title>${esc(tip)}</title>
-      <rect x="${st.x}" y="${st.y}" width="${st.w}" height="${st.h}" rx="${st.kind === "d" ? 7 : 5}"/>${inner}</g>`;
+    return `<g class="seat ${cls}" data-sid="${st.id}"${e ? ` data-pop="${st.id}" data-key="${esc(e.key)}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(tip)}"` : ` aria-hidden="true"`}><title>${esc(tip)}</title>
+      <rect x="${st.x}" y="${st.y}" width="${st.w}" height="${st.h}" rx="${st.kind === "d" ? 4 : 3}"/>${inner}</g>`;
   }).join("");
   // Names: under each party's run of chairs along the top (where the name fits), beside them down the left side.
   const names = [];
@@ -2578,17 +2909,17 @@ function seatingChartHTML(all) {
       if (fits(t, L.leftNameW)) names.push(`<text class="${cls}" x="${L.leftNameX}" y="${(y0 + y1) / 2}" text-anchor="start">${esc(t)}</text>`);
     }
   }
-  const p = L.pool;
+  const p = L.pool, shape = poolShape(p);
   const svg = `<svg class="seat-map" viewBox="0 0 ${L.W} ${L.H}" role="group" aria-label="Seating chart of the main pool: tap a filled seat to see who's there">
-    <rect class="pool" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="28"/>
-    <text class="pool-lbl" x="${p.x + p.w / 2}" y="${p.y + p.h / 2}">MAIN POOL</text>
+    <path class="pool" d="${shape.d}"/>${shape.steps.map(d => `<path class="pool-step" d="${d}"/>`).join("")}
+    <text class="pool-lbl" x="${shape.cx}" y="${shape.cy}">MAIN POOL</text>
     ${L.secLabels.map(l => `<text class="sec-lbl" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${esc(l.text)}${l.sub ? `<tspan class="sub" x="${l.x}" dy="16">${esc(l.sub)}</tspan>` : ""}</text>`).join("")}
     ${seats}${names.join("")}</svg>`;
   const two = [...occ.values()].some(l => l.length > 1);
   const key = `<div class="chart-key" aria-hidden="true"><span><i class="k-open"></i>Open</span><span><i class="k-in"></i>Taken</span><span><i class="k-need"></i>Needs service</span>${two ? `<span><i class="k-two"></i>Entered for two parties</span>` : ""}</div>`;
   // The same, as text: each section's parties in seat order, then anyone the chart can't place.
   const seatLine = e => [e.seat && e.seat.chairNos ? (/[,&\s\-–]/.test(e.seat.chairNos.trim()) ? "Chairs " : "Chair ") + e.seat.chairNos.trim() : "", dbText(e.seat)].filter(Boolean).join(" · ");
-  const row = (e, seatTxt) => { const w = who(e); return `<button type="button" class="sr-row${e.need ? " need" : ""}" data-full="${esc(e.key)}"><span class="sr-seat">${esc(seatTxt)}</span><span class="sr-who">${esc(w.last)}, ${esc(w.room)}${e.need ? ` · needs ${esc(e.need.what)}` : ""}</span></button>`; };
+  const row = (e, seatTxt) => { const w = who(e); return `<button type="button" class="sr-row${e.need ? " need" : ""}" data-full="${esc(e.key)}"><span class="sr-seat">${esc(seatTxt)}</span><span class="sr-who">${esc(w.last)}, ${esc(w.room)}${w.n ? ` <small class="sr-ppl" title="${guestsTitle(w.n)}">· ${guestsTxt(w.n)}</small>` : ""}${e.need ? ` · needs ${esc(e.need.what)}` : ""}</span></button>`; };
   // Available chairs: every open chair and day bed, by section, as runs ("1-4, 7, 8"), first in the list.
   const runs = ns => { const out = []; for (let i = 0; i < ns.length;) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
     out.push(j - i >= 2 ? `${ns[i]}-${ns[j]}` : ns.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
@@ -2607,15 +2938,103 @@ function seatingChartHTML(all) {
     const counts = [m.chairs ? `${taken("c")} of ${m.chairs} chairs` : "", m.daybeds ? `${taken("d")} of ${m.daybeds} day beds` : ""].filter(Boolean).join(" · ");
     return `<div class="sr-sec"><h4>Section ${esc(m.section)}<span>${counts}</span></h4>${parties.length ? parties.map(e => row(e, seatLine(e))).join("") : `<div class="sr-empty">Nobody yet</div>`}</div>`;
   }).join("") + (off.length ? `<div class="sr-sec sr-off"><h4>Not on the chart<span>${off.length}</span></h4>${off.map(o => row(o.e, o.why)).join("")}</div>` : "");
-  return `<section class="chart-card" id="seatChart" aria-label="Seating chart"><div class="chart-h"><b>Seating chart · Main pool</b><span>Tap a filled seat to see who's there</span></div>
-    <div class="chart-wrap">${svg}</div>${key}<div class="sec-roster">${secs}</div></section>`;
+  return `<section class="chart-card" id="seatChart" aria-label="Seating chart"><div class="chart-h"><div class="chart-t"><b>Seating chart · Main pool</b>
+      <span>Tap a filled seat to see who's there</span></div>${zoomHTML()}</div>
+    <div class="chart-wrap"><div class="chart-inner" style="--z: ${chartZoom}">${svg}${chartPop ? seatPopHTML(chartPop, occ.get(chartPop), byKey) : ""}</div></div>${key}<div class="sec-roster">${secs}</div></section>`;
+}
+// Tapping a taken seat opens a small card next to it (a "bubble"): who's there, their seat, a celebration or a need,
+// and their saved preferences, with Show details for everything. Tapping outside it, the ×, or Escape closes it.
+let chartPop = null;                                   // the seat id the bubble is open for
+const SP_LINES = 5;                                    // preference lines in the bubble; the rest are in Show details
+function seatPopHTML(sid, list, byKey) {
+  const st = seatLayout().seats.find(x => x.id === sid);
+  const parties = list.map(e => {
+    const g = byKey.get(e.key), fam = g ? gbMatch(g) : (e.gb ? findFam(e.gb) : null);
+    const tags = [];
+    if (g && g.vipCode) tags.push(`<span class="pill vip">VIP ${esc(g.vipCode)}</span>`);
+    if (celebrating(g)) tags.push('<span class="pill celeb">Celebration</span>');
+    if ((g && (g.notes || []).some(n => WARNING.test(n))) || famWarnings(fam).length) tags.push('<span class="pill warnf">Warning on file</span>');
+    const cel = g ? (g.notes || []).filter(n => CELEB.test(n) && !WARNING.test(n)) : [];
+    const prefs = [];
+    if (fam) {
+      PREF_KEYS.forEach(([k, l]) => { if (fam[k]) prefs.push(["", l, fam[k]]); });
+      (fam.members || []).forEach(m => {
+        const like = [m.drink && "drinks " + m.drink, m.food && "food: " + m.food, m.likes && "likes " + m.likes].filter(Boolean).join(" · ");
+        if (like) prefs.push(["", m.name, like]);
+        if (m.followUp && !WARNING.test(m.followUp)) prefs.push(["sp-fu", "Follow up · " + m.name, m.followUp]);
+      });
+    }
+    return `<div class="sp-party">
+      <div class="sp-head"><b class="sp-name">${esc(g ? guestPerson(g) : firstLast(e.name))}</b><span class="g-room${g && g.src === "res" ? " res" : ""}">${esc(g ? roomLabel(g) : e.room)}</span>${guestsTag(partyGuests(e, g))}</div>
+      <div class="sp-seat">${esc([seatText(e.seat), e.party].filter(Boolean).join(" · "))}</div>
+      ${e.need ? `<div class="sp-need">Needs ${esc(e.need.what)} · since ${esc(tStr(e.need.at))}</div>` : ""}
+      ${tags.length ? `<div class="pills">${tags.join("")}</div>` : ""}
+      ${cel.length ? `<div class="sp-cel">${cel.map(esc).join("<br>")}</div>` : ""}
+      <div class="sp-prefs"><div class="sp-h">Preferences</div>${prefs.length
+        ? prefs.slice(0, SP_LINES).map(([c, l, v]) => `<div${c ? ` class="${c}"` : ""}><span>${esc(l)}:</span> ${esc(v)}</div>`).join("")
+          + (prefs.length > SP_LINES ? `<div class="sp-more-n">+${prefs.length - SP_LINES} more in Show details</div>` : "")
+        : `<div class="sp-none">No preferences saved yet.</div>`}</div>
+      <button type="button" class="sp-more" data-popfull="${esc(e.key)}">Show details</button></div>`;
+  }).join("");
+  return `<div class="seat-pop" id="seatPop" role="dialog" aria-label="Section ${esc(st.section)}, ${st.kind === "d" ? "DB" + st.n : "Chair " + st.n}">
+    <button type="button" class="sp-x" data-popclose aria-label="Close">×</button>
+    <div class="sp-where">Section ${esc(st.section)} · ${st.kind === "d" ? "DB" + st.n : "Chair " + st.n}${list.length > 1 ? " · entered for two parties" : ""}</div>${parties}</div>`;
+}
+// Puts the bubble under the seat (or above it near the bottom), kept inside the chart, with its arrow on the seat.
+function placeSeatPop() {
+  const pop = document.getElementById("seatPop"), seat = pop && document.querySelector(`#seatChart [data-sid="${chartPop}"]`);
+  if (!pop || !seat) return;
+  const wrap = pop.parentElement, outer = wrap.getBoundingClientRect(), sb = seat.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  // positions are measured inside the chart's outline (the bubble is placed from the inner edge of its border)
+  const box = { left: outer.left + wrap.clientLeft, top: outer.top + wrap.clientTop, width: wrap.clientWidth, height: wrap.clientHeight };
+  const cx = sb.left - box.left + sb.width / 2;
+  const left = Math.max(6, Math.min(cx - pw / 2, box.width - pw - 6));
+  let top = sb.bottom - box.top + 12, above = false;
+  if (top + ph > box.height - 4 && sb.top - box.top - ph - 12 >= 4) { top = sb.top - box.top - ph - 12; above = true; }
+  else if (top + ph > box.height - 4) top = box.height - ph - 4;                // no room either way: keep it inside
+  pop.style.left = left + "px"; pop.style.top = Math.max(4, top) + "px";
+  pop.classList.toggle("above", above);
+  pop.style.setProperty("--arrow", Math.max(14, Math.min(cx - left, pw - 14)) + "px");
+}
+function openSeatPop(sid) {
+  chartPop = chartPop === sid ? null : sid;
+  renderHere();
+  const pop = document.getElementById("seatPop");
+  if (pop) pop.querySelector(".sp-more").focus({ preventScroll: true });
+}
+function closeSeatPop() { if (!chartPop) return; const sid = chartPop; chartPop = null; renderHere();
+  const seat = document.querySelector(`#seatChart [data-sid="${sid}"]`); if (seat) seat.focus({ preventScroll: true }); }
+addEventListener("resize", () => { if (chartPop) placeSeatPop(); });
+// Zoom: − and + step through ZOOMS; the middle button shows the level and goes back to 100% (the chart fitting the
+// page). Zooming in makes the seats and their numbers bigger and the map scrolls sideways inside its outline, kept
+// centered on the same spot. Each tablet remembers its zoom.
+const ZOOMS = [.5, .75, 1, 1.25, 1.5, 2, 2.5, 3];
+let chartZoom = 1;
+try { const z = Number(store.getItem("gb-chart-zoom")); if (ZOOMS.includes(z)) chartZoom = z; } catch (e) {}
+const zoomHTML = () => { const i = ZOOMS.indexOf(chartZoom);
+  return `<div class="zoom" role="group" aria-label="Zoom the chart">
+    <button type="button" data-zoom="-1" aria-label="Zoom out"${i <= 0 ? " disabled" : ""}>−</button>
+    <button type="button" data-zoom="0" class="zoom-lvl" aria-label="Zoom ${Math.round(chartZoom * 100)}%. Back to 100%">${Math.round(chartZoom * 100)}%</button>
+    <button type="button" data-zoom="1" aria-label="Zoom in"${i >= ZOOMS.length - 1 ? " disabled" : ""}>+</button></div>`; };
+function zoomChart(dir) {
+  const i = ZOOMS.indexOf(chartZoom), next = dir === 0 ? 1 : ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + dir))];
+  if (next === chartZoom) return;
+  const wrap = document.querySelector("#seatChart .chart-wrap"), inner = wrap && wrap.querySelector(".chart-inner");
+  const mid = wrap && wrap.scrollWidth ? (wrap.scrollLeft + wrap.clientWidth / 2) / wrap.scrollWidth : .5;   // the spot in view
+  chartZoom = next;
+  try { store.setItem("gb-chart-zoom", String(next)); } catch (e) {}
+  if (!inner) return;
+  inner.style.setProperty("--z", next);
+  wrap.scrollLeft = mid * wrap.scrollWidth - wrap.clientWidth / 2;
+  document.querySelector("#seatChart .zoom").outerHTML = zoomHTML();
+  if (chartPop) placeSeatPop();
 }
 // Here now shows who's here as a list (the cards) or on the seating chart; each tablet remembers its choice.
 let hereMode = "list";
 try { if (store.getItem("gb-here-mode") === "chart") hereMode = "chart"; } catch (e) {}
 const hereModeHTML = () => `<div class="here-mode" role="group" aria-label="Show who's here as">${[["list", "List"], ["chart", "Seating chart"]].map(([m, t]) =>
   `<button type="button" class="hm-btn${hereMode === m ? " on" : ""}" data-heremode="${m}" aria-pressed="${hereMode === m}">${t}</button>`).join("")}</div>`;
-function setHereMode(m) { hereMode = m === "chart" ? "chart" : "list"; try { store.setItem("gb-here-mode", hereMode); } catch (e) {} renderHere(); }
+function setHereMode(m) { hereMode = m === "chart" ? "chart" : "list"; chartPop = null; try { store.setItem("gb-here-mode", hereMode); } catch (e) {} renderHere(); }
 function renderHere() {
   noteNewCheckins();
   const all = hereNow(), needN = all.filter(e => e.need).length, anyToday = Object.keys(CHECKINS).length;
@@ -2626,6 +3045,7 @@ function renderHere() {
       : anyToday ? `<div class="ci-hint">Everyone checked in today has departed.</div>`
       : `<div class="ci-hint">Nobody is checked in yet today.<div class="acts" style="max-width:300px;margin:10px auto 0"><button class="act solid" data-goto="checkin">Find a guest to check in</button></div></div>`);
   document.getElementById("hereMain").innerHTML = poolNumberHTML(all) + hereModeHTML() + body + (anyToday ? departedHTML() : "");
+  if (hereMode === "chart" && chartPop) placeSeatPop();
   renderChecklist();
 }
 // Depart (the red button): the guest left the pool. The check-in stays as today's record, with the time they left.
@@ -2829,7 +3249,7 @@ function openGuest(k) {
   const list = (arr, cls = "") => `<ul class="ov-list ${cls}">${arr.map(x => `<li>${x}</li>`).join("")}</ul>`;
   const served = (ci && ci.served) || [];
   const html = `
-    <div class="ov-head"><div class="ov-room ${g && g.src === "res" ? "res" : ""}">${esc(g ? (g.src === "hotel" ? (g.room || "TBA") : g.room) : roomShort(ci, null))}</div>
+    <div class="ov-head"><div class="ov-room ${g && g.src === "res" ? "res" : ""}">${esc(g ? (g.src === "hotel" ? (g.room || "TBA") : g.room) : roomShort(ci, null))}${partyGuests(ci, g) ? `<small title="${guestsTitle(partyGuests(ci, g))}">${guestsTxt(partyGuests(ci, g))}</small>` : ""}</div>
       <div><div class="ov-status">${esc(status)}</div><div class="ov-badges">${badges.join("")}</div></div></div>
     <div class="ov-grid">
       ${row("Arrival", g ? (fmtDay(g.arrive) || (g.src === "res" ? "Resident" : "")) : "")}
@@ -2890,6 +3310,7 @@ function renderDash() {
   const all = hereNow(), need = all.filter(e => e.need).sort((a, b) => a.need.at.localeCompare(b.need.at));
   const H = ROSTER.hotel?.guests || [], R = ROSTER.res?.guests || [];
   const has = H.length || R.length;
+  const byKey = need.length ? new Map(allGuests().map(g => [gKey(g), g])) : null;
   const k = (label, val, go, cls = "") => `<button class="kpi ${cls}" data-goto="${go}"><span>${label}</span><b>${val}</b></button>`;
   document.getElementById("kpis").innerHTML =
     k("Checked in now", all.length, "today") +
@@ -2898,7 +3319,7 @@ function renderDash() {
     k("Departing today", has ? [...H, ...R].filter(g => g.depart === isoToday).length : "—", "brief") +
     k("On property", has ? H.filter(g => !g.arriving).length + R.length : "—", "brief");
   document.getElementById("needPanel").innerHTML = `<div class="panel-h">Needs service<span>${need.length ? "oldest first" : ""}</span></div>` +
-    (need.length ? need.map(e => `<div class="brow"><span class="br-room">${esc(roomShort(e, null) || e.room)}</span>
+    (need.length ? need.map(e => `<div class="brow"><span class="br-room">${esc(roomShort(e, null) || e.room)}${brGuests(partyGuests(e, byKey.get(e.key)))}</span>
         <div class="br-who"><div class="br-name">${esc(e.name)}</div><div class="br-note" style="color:var(--red)">Needs ${esc(e.need.what)} · since ${esc(tStr(e.need.at))}</div>${e.seat ? `<div class="br-seat">${esc(seatText(e.seat))}</div>` : ""}</div>
         <button class="mini done" data-svcdone="${esc(e.key)}">Service provided</button></div>`).join("")
       : `<div class="bempty">${all.length ? "Every checked-in guest has been served." : "No guests checked in yet."}</div>`);
@@ -2925,9 +3346,11 @@ function briefRow(g) {
   const btn = ci && ci.departedAt ? `<button class="mini" data-ci="${esc(k)}">Check in again</button>`
     : ci ? `<button class="mini done" data-ci="${esc(k)}">✓ ${esc(tStr(ci.at))}</button>`
     : `<button class="mini${blocked ? " no" : ""}" data-ci="${esc(k)}">${blocked ? "Anyway" : "Check in"}</button>`;
-  return `<div class="brow" data-open="${esc(k)}" tabindex="0" role="button"><span class="br-room${g.src === "res" ? " res" : ""}">${esc(g.src === "hotel" ? (g.room || "TBA") : g.room)}</span>
+  return `<div class="brow" data-open="${esc(k)}" tabindex="0" role="button"><span class="br-room${g.src === "res" ? " res" : ""}">${esc(g.src === "hotel" ? (g.room || "TBA") : g.room)}${brGuests(roomGuests(g))}</span>
     <div class="br-who"><div class="br-name">${esc(gName(g))}${(g.sharers || []).length ? ` <small class="sg-with">& ${esc(g.sharers.map(x => x.last).join(", "))}</small>` : ""}</div>${pills.length ? `<div class="pills">${pills.join("")}</div>` : ""}${note}</div>${btn}</div>`;
 }
+// the room's registered guests under its number in the list rows
+function brGuests(n) { return n ? `<small class="br-ppl" title="${guestsTitle(n)}">${guestsTxt(n)}</small>` : ""; }
 function briefSec(id, title, rows, empty, count) {
   return `<details class="bsec" data-sec="${id}"${briefOpen.has(id) ? " open" : ""}><summary><span>${title}</span><span class="n">${count ?? rows.length}</span></summary>
     ${rows.length ? rows.join("") : `<div class="bempty">${empty}</div>`}</details>`;
@@ -3015,7 +3438,7 @@ function askSeat(k, g, cur, done) {
     : f.k === "daybeds" && !cur && last && last.daybeds ? { ...f, ph: "Last visit: " + dbText(last) } : f);
   const who = g ? gName(g) : (CHECKINS[k] || {}).name || "";
   openSheet({ title: (cur ? "Change seat · " : "Check in · ") + who, fields, values,
-    intro: g ? `<p class="seat-intro">${esc(roomLabel(g))}${party(g) ? " · " + esc(party(g)) : ""}${blocked ? ' · <b class="seat-warn">No pool access · short-term rental</b>' : ""}</p>` : "",
+    intro: g ? `<p class="seat-intro">${esc(roomLabel(g))}${roomGuests(g) ? " · " + esc(guestsTitle(roomGuests(g)).replace(" in this room", "")) + (roomParty(g) ? " (" + esc(roomParty(g)) + ")" : "") : ""}${blocked ? ' · <b class="seat-warn">No pool access · short-term rental</b>' : ""}</p>` : "",
     saveLabel: cur ? "Save seat" : blocked ? "Check in anyway" : "Check in",
     onSave(v) {
       const seat = {};
@@ -3100,8 +3523,8 @@ const lastCheckIn = f => [...(f.visits || []), f.lastVisitDay, f.savedAt, f.rest
 const pastDepart = f => !!(f.depart && /^\d{4}-\d{2}-\d{2}$/.test(f.depart) && dayDiff(f.depart, DAY_KEY) >= 1);
 let prunedDay = null;
 function pruneProfiles() {
-  // On claude.ai: once the database and today's lists have loaded. On the website: once today's lists are on this
-  // tablet, and nothing is deleted there; hotel guests move to Archived as well.
+  // On claude.ai and the pool's server: once the database and today's lists have loaded. On the website: once today's
+  // lists are on this tablet. On the website and the pool's server nothing is deleted; hotel guests move to Archived too.
   if (prunedDay === DAY_KEY) return;
   if (STANDALONE ? !(ROSTER.hotel?.date === DAY_KEY || ROSTER.res?.date === DAY_KEY) : (!db || !live || !rosterLive)) return;
   prunedDay = DAY_KEY;
@@ -3111,7 +3534,7 @@ function pruneProfiles() {
     const last = lastCheckIn(f), stale = !!last && dayDiff(last, DAY_KEY) >= STALE_DAYS;
     if (isResident(f)) { if (stale || (f.auto && pastDepart(f))) archive.push(f); continue; }
     if (!f.auto || rosterFor(f)) continue;
-    if (stale || pastDepart(f)) (STANDALONE ? archive : gone).push(f);
+    if (stale || pastDepart(f)) (STANDALONE || SERVER ? archive : gone).push(f);
   }
   if (!gone.length && !archive.length) return;
   const ids = new Set(gone.map(f => f.id));
@@ -3438,7 +3861,7 @@ function showSugg() {
     const k = gKey(g), tag = CHECKINS[k] ? '<span class="sg-tag in">✓ In</span>' : (g.src === "res" && g.str ? '<span class="sg-tag no">No pool</span>' : "");
     const withTxt = (g.sharers || []).length ? ` <small class="sg-with">& ${hl(g.sharers.map(x => x.last).join(", "), q)}</small>` : "";
     return `<button type="button" class="sg" role="option" data-pick="${esc(k)}" id="sg${i}"><span class="sg-name">${hl(gName(g), q)}${withTxt}</span>${tag}
-      <span class="sg-room${g.src === "res" ? " res" : ""}">${esc(roomLabel(g))}</span></button>`;
+      <span class="sg-room${g.src === "res" ? " res" : ""}" title="${roomGuests(g) ? guestsTitle(roomGuests(g)) : ""}">${esc([roomLabel(g), guestsTxt(roomGuests(g))].filter(Boolean).join(" · "))}</span></button>`;
   }).join("");
   suggEl.hidden = false; qEl.setAttribute("aria-expanded", "true");
 }
@@ -3477,8 +3900,9 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !sheetBg.hidden) { e.preventDefault(); closeSheet(); return; }
   const hx = e.target.closest && e.target.closest("[data-hexpand]");
   if (hx && e.target === hx && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleHere(hx.dataset.hexpand); return; }
-  const st = e.target.closest && e.target.closest("g[data-full]");             // a taken seat on the seating chart
-  if (st && e.target === st && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openGuest(st.dataset.full); return; }
+  if (e.key === "Escape" && chartPop) { e.preventDefault(); closeSeatPop(); return; }
+  const st = e.target.closest && e.target.closest("g[data-pop]");              // a taken seat on the seating chart
+  if (st && e.target === st && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSeatPop(st.dataset.pop); return; }
   const ex = e.target.closest && e.target.closest("[data-expand]");
   if (ex && e.target === ex && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCard(ex.dataset.expand); return; }
   const card = e.target.closest && e.target.closest("[data-open]");
@@ -3539,6 +3963,11 @@ for (const id of ["checkin", "brief", "hereView", "dashView"]) document.getEleme
   }
   const gt = e.target.closest("[data-goto]"); if (gt) { goView(gt.dataset.goto); return; }
   const hm = e.target.closest("[data-heremode]"); if (hm) { setHereMode(hm.dataset.heremode); return; }
+  const zm = e.target.closest("[data-zoom]"); if (zm) { zoomChart(Number(zm.dataset.zoom)); return; }
+  const sp = e.target.closest("[data-pop]"); if (sp) { openSeatPop(sp.dataset.pop); return; }
+  const pfull = e.target.closest("[data-popfull]"); if (pfull) { chartPop = null; renderHere(); openGuest(pfull.dataset.popfull); return; }
+  if (e.target.closest("[data-popclose]")) { closeSeatPop(); return; }
+  if (chartPop && !e.target.closest("#seatPop")) { closeSeatPop(); if (!e.target.closest("button, a, [data-full]")) return; }   // tapped elsewhere
   const of = e.target.closest("[data-openfam]"); if (of) { openFamily(of.dataset.openfam); return; }
   const pf = e.target.closest("[data-prefs]"); if (pf) { editPrefs(pf.dataset.prefs); return; }
   const full = e.target.closest("[data-full]"); if (full) { openGuest(full.dataset.full); return; }

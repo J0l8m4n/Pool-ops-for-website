@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Guest Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- The pool's admin page (server/server.js serves it at /admin, after the admin passcode). It reads /admin/api/state and
+     changes things through /admin/api/action: each department's passcode, signing a department's tablets out, chair and
+     day bed totals, the lists password, and deleting today's lists. -->
+<style>
+  :root {
+    --navy: #10263b; --navy-2: #1a3854; --brass: #a8864f; --brass-soft: #d9c7a3; --ivory: #fffdf9; --edge: #c8baa1; --hair: #e3dccf;
+    --ink: #172636; --muted: #5d6874; --ok: #2f6b4f; --ok-bg: #eef4f0; --warn: #8a5a12; --warn-bg: #fbf3e4; --red: #a3291f; --red-bg: #fbf0ee;
+    --font-head: "Cormorant Garamond", Georgia, serif; --font: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 var(--font); color: var(--ink); background: #eee5d5 linear-gradient(180deg, #e7eff0 0, #eef1ec 260px, #f5efe5 600px, #eee5d5 100%) no-repeat; min-height: 100vh; }
+  header { background: linear-gradient(180deg, var(--navy), var(--navy-2)); border-bottom: 1px solid var(--brass); color: #fbf7ef; }
+  header .inner, main { max-width: 1080px; margin: 0 auto; padding: 18px 16px; }
+  header .inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .sub { font-size: 10.5px; letter-spacing: .34em; text-transform: uppercase; color: var(--brass-soft); }
+  h1 { margin: 2px 0 0; font: 600 34px/1 var(--font-head); }
+  header a { color: #f3ecdf; border: 1px solid rgba(217,199,163,.5); border-radius: 3px; padding: 7px 11px; text-decoration: none;
+             font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  section { background: var(--ivory); border: 1px solid var(--edge); border-top: 2px solid var(--brass); border-radius: 6px; padding: 16px 18px 18px;
+            margin-bottom: 18px; box-shadow: 0 1px 2px rgba(16,38,59,.05), 0 6px 18px rgba(16,38,59,.06); }
+  h2 { margin: 0 0 4px; font: 700 24px/1.2 var(--font-head); }
+  .hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--edge); }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .dname { font: 600 20px/1.2 var(--font-head); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 2px 8px; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.warn { background: var(--warn-bg); color: var(--warn); } .tag.no { background: var(--red-bg); color: var(--red); }
+  .small { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 4px; background: #fff; color: var(--ink); min-width: 0; }
+  input:focus { outline: 2px solid var(--navy); border-color: var(--navy); }
+  input.num { width: 72px; }
+  button { font: 600 11.5px/1 var(--font); letter-spacing: .07em; text-transform: uppercase; padding: 9px 12px; border-radius: 4px; cursor: pointer;
+           border: 1px solid var(--navy); background: transparent; color: var(--navy); white-space: nowrap; }
+  button.solid { background: var(--navy); color: var(--ivory); }
+  button.danger { border-color: var(--red); color: var(--red); }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .totals { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .totals label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .msg { min-height: 20px; margin-top: 6px; font-size: 13px; font-weight: 600; }
+  .msg.ok { color: var(--ok); } .msg.err { color: var(--red); }
+  .lists-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); flex-wrap: wrap; }
+  .lists-row:first-of-type { border-top: 0; }
+  @media (max-width: 760px) {
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { border-bottom: 1px solid var(--edge); padding: 6px 0; } td { border: 0; padding: 6px 0; }
+  }
+</style>
+</head>
+<body>
+<header><div class="inner">
+  <div><div class="sub">Pool &amp; Beach Operations</div><h1>Guest Book admin</h1></div>
+  <a href="/admin/logout">Sign out</a>
+</div></header>
+<main>
+  <section aria-labelledby="dh">
+    <h2 id="dh">Departments</h2>
+    <p class="hint">Each pool and side of the beach signs in with its own passcode. A new passcode, or Sign out tablets, signs that department's tablets out; they sign in again with the passcode.
+      Leave chairs or day beds blank until you know them: Pool Number then shows what's in use, without the open count or circle.</p>
+    <table><thead><tr><th>Department</th><th>Sign-in</th><th>Tablets</th><th>Chairs and day beds</th></tr></thead><tbody id="depts"></tbody></table>
+  </section>
+  <section aria-labelledby="lh">
+    <h2 id="lh">Lists password</h2>
+    <p class="hint">Asked on the tablets before today's hotel and residences lists are uploaded, replaced or deleted.</p>
+    <div id="listsPw"></div>
+  </section>
+  <section aria-labelledby="th">
+    <h2 id="th">Today's lists</h2>
+    <p class="hint">What the tablets are using today. Deleting a list takes it off every tablet until it's uploaded again.</p>
+    <div id="roster"></div>
+  </section>
+</main>
+<script>
+"use strict";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const when = iso => { if (!iso) return ""; const d = new Date(iso), mins = Math.round((Date.now() - d) / 60000);
+  return mins < 1 ? "just now" : mins < 60 ? mins + " min ago" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+const time = iso => iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+let state = null;
+async function call(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+  if (r.status === 401) { location.href = "/admin"; throw new Error("Signed out"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || "The server answered " + r.status);
+  return j;
+}
+function render() {
+  const signIn = d => d.signIn === "own" ? '<span class="tag ok">Passcode set</span>'
+    : d.signIn === "staff" ? '<span class="tag warn">Uses the first staff passcode</span>' : '<span class="tag no">No passcode yet</span>';
+  document.getElementById("depts").innerHTML = state.departments.map(d => `<tr data-id="${esc(d.id)}">
+    <td><div class="dname">${esc(d.name)}</div></td>
+    <td>${signIn(d)}<div class="row" style="margin-top:8px"><input type="password" class="pc" aria-label="New passcode for ${esc(d.name)}" placeholder="New passcode" autocomplete="new-password">
+      <button type="button" class="solid" data-act="pass">Set passcode</button></div><div class="msg" data-msg="pass"></div></td>
+    <td><div>${d.connected ? `${d.connected} connected now` : "None connected"}</div><div class="small">${d.lastSeen ? "Last seen " + esc(when(d.lastSeen)) : "Not seen since the server started"}</div>
+      <button type="button" class="danger" data-act="signout" style="margin-top:8px"${d.signIn === "none" ? " disabled" : ""}>Sign out tablets</button><div class="msg" data-msg="signout"></div></td>
+    <td>${d.fromChart ? `<div>${d.chairs} chairs · ${d.daybeds} day beds</div><div class="small">From the Main Pool seating chart</div>`
+      : `<div class="totals"><label>Chairs <input class="num" data-k="chairs" inputmode="numeric" value="${d.chairs ?? ""}" placeholder="—"></label>
+        <label>Day beds <input class="num" data-k="daybeds" inputmode="numeric" value="${d.daybeds ?? ""}" placeholder="—"></label>
+        <button type="button" data-act="totals">Save</button></div>`}
+      <div class="msg" data-msg="totals"></div></td></tr>`).join("");
+  const l = state.lists;
+  document.getElementById("listsPw").innerHTML = `<div class="row">${l.required ? `<span class="tag ok">On</span><span class="small" style="margin:0">Set ${esc(when(l.setAt))}</span>`
+      : '<span class="tag warn">Off: any tablet can upload, replace or delete the lists</span>'}</div>
+    <div class="row" style="margin-top:10px"><input type="password" id="lpw" placeholder="${l.required ? "New lists password" : "Lists password"}" aria-label="Lists password" autocomplete="new-password">
+      <button type="button" class="solid" id="lpwSave">${l.required ? "Change password" : "Turn on"}</button>${l.required ? '<button type="button" class="danger" id="lpwOff">Turn off</button>' : ""}</div>
+    <div class="msg" id="lpwMsg"></div>`;
+  const row = (kind, label, unit) => { const r = state.roster[kind];
+    return `<div class="lists-row"><div><b>${label}</b> <span class="small">${r ? `${r.count} ${unit} · uploaded ${esc(time(r.uploadedAt))}${r.files.length ? " · " + esc(r.files.join(", ")) : ""}` : "Not uploaded yet today"}</span></div>
+      ${r ? `<button type="button" class="danger" data-del="${kind}">Delete</button>` : ""}</div>`; };
+  document.getElementById("roster").innerHTML = row("hotel", "Hotel", "guests") + row("res", "Residences", "units") + '<div class="msg" id="rosterMsg"></div>';
+}
+async function act(body, msgEl, okText) {
+  try { state = await call("/admin/api/action", body); render(); const m = msgEl(); if (m) { m.className = "msg ok"; m.textContent = okText; } }
+  catch (e) { const m = msgEl(); if (m) { m.className = "msg err"; m.textContent = e.message; } }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const tr = b.closest("tr[data-id]"), id = tr && tr.dataset.id;
+  const msg = k => () => document.querySelector(`tr[data-id="${id}"] [data-msg="${k}"]`);
+  if (b.dataset.act === "pass") act({ op: "dept-passcode", id, passcode: tr.querySelector(".pc").value }, msg("pass"), "Passcode set. Its tablets sign in again with it.");
+  if (b.dataset.act === "signout") {
+    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to sign out"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Sign out tablets"; }, 3000); return; }
+    act({ op: "dept-signout", id }, msg("signout"), "Signed out. They sign in again with the passcode.");
+  }
+  if (b.dataset.act === "totals") act({ op: "dept-totals", id, chairs: tr.querySelector('[data-k="chairs"]').value.trim(), daybeds: tr.querySelector('[data-k="daybeds"]').value.trim() }, msg("totals"), "Saved. The tablets show it now.");
+  if (b.id === "lpwSave") act({ op: "lists-password", password: document.getElementById("lpw").value }, () => document.getElementById("lpwMsg"), "Lists password saved.");
+  if (b.id === "lpwOff") act({ op: "lists-off" }, () => document.getElementById("lpwMsg"), "Lists password turned off.");
+  if (b.dataset.del) {
+    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to delete"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Delete"; }, 3000); return; }
+    act({ op: "roster-delete", kind: b.dataset.del }, () => document.getElementById("rosterMsg"), "Deleted from every tablet.");
+  }
+});
+async function load() { try { state = await call("/admin/api/state"); render(); } catch (e) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<p class="msg err">${esc(e.message)}</p>`); } }
+load();
+// Every 30 seconds, unless something is being typed.
+setInterval(() => { if (![...document.querySelectorAll("input")].some(i => i === document.activeElement || (i.type === "password" && i.value))) load(); }, 30000);
+</script>
+</body>
+</html>

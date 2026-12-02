@@ -975,6 +975,14 @@
   .br-room .br-ppl { display: block; margin-top: 3px; font: 500 11px/1.2 var(--font-label); color: var(--muted); white-space: nowrap; }
   .ov-room small { display: block; margin-top: 6px; font: 600 10.5px/1.1 var(--font-label); letter-spacing: .04em; opacity: .85; white-space: nowrap; }
   .sr-ppl { font-size: inherit; font-weight: 500; color: var(--muted); }
+  /* departments: a guest checked in on another department's tablet, the department switch in the demo, signing out */
+  .pill.away, .ov-badge.away { background: var(--pool-soft); color: var(--pool); border: 1px solid var(--pool-line); }
+  .sg-tag.away { color: var(--pool); font-weight: 650; max-width: 46%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat-away { margin: 6px 0 0; padding: 7px 10px; border-radius: 4px; background: var(--pool-soft); color: var(--pool); font-size: 14px; font-weight: 600; }
+  .demo-dept { display: inline-flex; align-items: center; gap: 6px; color: #f3ecdf; font: 600 11px/1 var(--font-label); letter-spacing: .08em; text-transform: uppercase; }
+  .demo-dept select { font: 600 12px/1.2 var(--font-label); letter-spacing: 0; text-transform: none; padding: 5px 6px; border-radius: 3px;
+                      border: 1px solid rgba(217,199,163,.5); background: var(--navy-2); color: #f3ecdf; }
+  .lists-row .g-link { margin-left: auto; }
   /* phone: a smaller title so the header stays on one line */
   @media (max-width: 600px) {
     h1 { font-size: 30px; white-space: nowrap; }
@@ -1136,6 +1144,32 @@ function demoStorage() {
 // storage under the "gb-demo:" prefix. (If the browser blocks storage, `store` is null and each use fails quietly, as before.)
 let store = null;
 try { store = DEMO ? demoStorage() : window.localStorage; } catch (e) {}
+// ---- Departments: each pool and each side of the beach has its own tablet and account ----
+// On the pool's server a tablet signs in as its department, and the server tells the page which one (window.GB_DEPT).
+// Each department keeps its own check-ins, Pool Number, Here now and checklist, and sees who is checked in at the
+// others. Only the Main Pool has a seating chart so far; the others' chair and day bed totals come from the admin page.
+// The claude.ai Guest Book and the website stay the Main Pool, as before. The demo can switch between departments.
+// The server has the same list (DEPARTMENTS in server/server.js).
+const DEPARTMENTS = [
+  { id: "res-north", name: "Residential Pool (North)", kind: "pool" },
+  { id: "res-south", name: "Residential Pool (South)", kind: "pool" },
+  { id: "main", name: "Main Pool", kind: "pool", chart: true },
+  { id: "tranquility", name: "Tranquility Pool", kind: "pool" },
+  { id: "beach-guest", name: "Beach Guest Side", kind: "beach" },
+  { id: "beach-res", name: "Beach Residential Side", kind: "beach" }
+];
+const DEPT_BY_ID = Object.fromEntries(DEPARTMENTS.map(d => [d.id, d]));
+const DEPT_ON = DEMO || !!DEPT_BY_ID[window.GB_DEPT];
+let deptPick = !DEMO && DEPT_BY_ID[window.GB_DEPT] ? window.GB_DEPT : "main";
+if (DEMO) { try { const d = store.getItem("gb-dept"); if (DEPT_BY_ID[d]) deptPick = d; } catch (e) {} }
+const DEPT = DEPT_BY_ID[deptPick];
+// Where each department's day is kept; the Main Pool's stays where it was before departments.
+const ciCol = (id, day) => "checkins/" + day + "/" + (id === "main" ? "entries" : id);
+const dayDoc = (id, day) => "days/" + day + (id === "main" ? "" : "-" + id);
+const ciLocalKey = (id, day) => "gb-ci-" + day + (id === "main" ? "" : "@" + id);
+const hereLocalKey = (id, today) => "gb-here-" + today + (id === "main" ? "" : "@" + id);
+let OTHER_CI = {};          // the other departments' check-ins today: { <department>: { <guest>: entry } }
+let DEPT_TOTALS = {};       // chair and day bed totals set on the admin page: { <department>: { chairs, daybeds } }
 // ---- Light or dark: the header button goes Light, Dark, Auto (the tablet's own setting); each tablet keeps its choice ----
 const THEMES = ["light", "dark", "auto"], THEME_NAMES = { light: "Light", dark: "Dark", auto: "Auto" };
 const THEME_ICONS = {
@@ -1164,6 +1198,12 @@ try { const t = store.getItem("gb-theme"); if (THEMES.includes(t)) themePref = t
 if (darkQuery) { if (darkQuery.addEventListener) darkQuery.addEventListener("change", applyTheme); else if (darkQuery.addListener) darkQuery.addListener(applyTheme); }
 document.getElementById("themeBtn").addEventListener("click", cycleTheme);
 applyTheme();
+// With departments, the header says which one this tablet is.
+if (DEPT_ON) {
+  const sub = document.querySelector(".brand-sub");
+  sub.textContent = DEPT.name; sub.title = "This tablet's department"; sub.id = "deptName";
+  if (!DEMO) document.title = DEPT.name + " · Guest Book";
+}
 
 const FIELDS = [
   ["likes", "Likes"], ["food", "Food"], ["drink", "Drink"], ["notes", "Notes"],
@@ -1256,6 +1296,8 @@ function queueWrite(key, fn) {           // one write at a time per document
   return run;
 }
 function onWriteError(e) {
+  if (e && e.code === "lists_locked") { toast("The lists password is needed again"); return; }
+  if (e && e.code === "permission_denied") { toast("This tablet can't change that"); return; }
   if (e && e.code === "invalid_argument") { canWrite = false; toast("You can view this guest book but not change it"); }
   else if (e && e.code === "quota_exceeded") toast("The guest book database is full");
   else toast("Couldn't save to the database — saved on this device");
@@ -1277,7 +1319,7 @@ function removeFamily(f) {
 // "Here today" — shared, resets each new day. These change at midnight (see startNewDay).
 let TODAY = fmtDate(new Date());
 let DAY_KEY = isoDay(new Date());
-let HERE_KEY = "gb-here-" + TODAY;
+let HERE_KEY = hereLocalKey(DEPT.id, TODAY);
 let here = null, hereFromDb = false, view = "dash";
 const familiesHereToday = () => new Set(FAMILIES.filter(f => f.checkIn && f.checkIn.startsWith(TODAY) && !f.checkOut).map(f => f.id));
 try { const s = store.getItem(HERE_KEY); if (s) here = new Set(JSON.parse(s)); } catch (e) {}
@@ -1286,7 +1328,8 @@ if (!here) here = familiesHereToday();
 function pruneDayStorage() {
   try {
     for (const k of storeKeys()) {
-      if ((k.startsWith("gb-ci-") && k !== "gb-ci-" + DAY_KEY) || (k.startsWith("gb-here-") && k !== HERE_KEY)) store.removeItem(k);
+      const todays = k.startsWith("gb-ci-" + DAY_KEY) || k === "gb-here-" + TODAY || k.startsWith("gb-here-" + TODAY + "@");   // every department's
+      if ((k.startsWith("gb-ci-") || k.startsWith("gb-here-")) && !todays) store.removeItem(k);
     }
   } catch (e) {}
 }
@@ -1296,7 +1339,7 @@ function saveHere() {
   try { store.setItem(HERE_KEY, JSON.stringify([...here])); } catch (e) {}
   if (!db) return;
   const ids = [...here];
-  queueWrite("day", () => db.doc("days/" + DAY_KEY).set({ ids, date: TODAY })).catch(onWriteError);
+  queueWrite("day", () => db.doc(dayDoc(DEPT.id, DAY_KEY)).set({ ids, date: TODAY })).catch(onWriteError);
 }
 
 async function connect() {
@@ -1349,7 +1392,9 @@ function refreshSoon() { if (sheetBg.hidden) render(qEl.value); else pendingRend
 //   setup/<day>                   today's setup note, written each morning by a scheduled task
 //   days/<day>                    Guest Book families marked here today
 //   roster/<day>-hotel, -res      today's uploaded lists; earlier days' documents are ignored
-//   checkins/<day>/entries/<id>   one document per check-in, so two tablets never overwrite each other
+//   checkins/<day>/entries/<id>   one document per check-in, so two tablets never overwrite each other (the Main Pool's;
+//                                 the other departments' are at checkins/<day>/<department>/<id>, see ciCol)
+//   settings/departments          chair and day bed totals from the admin page
 let dayUnsubs = [];
 function subscribeDay() {
   dayUnsubs.forEach(stop => { try { if (stop) stop(); } catch (e) {} });
@@ -1360,7 +1405,7 @@ function subscribeDay() {
       try { store.setItem("gb-setup", JSON.stringify(SETUP)); } catch (e) {}
       renderSetup();
     }, () => {}),
-    db.doc("days/" + day).onSnapshot(snap => {
+    db.doc(dayDoc(DEPT.id, day)).onSnapshot(snap => {
       if (snap.exists) {
         const ids = snap.data().ids;
         if (Array.isArray(ids)) { here = new Set(ids); hereFromDb = true; }
@@ -1383,10 +1428,21 @@ function subscribeDay() {
       refreshSoon();
       pruneProfiles();
     }, () => {}),
-    db.collection("checkins/" + day + "/entries").onSnapshot(snap => {
+    db.collection(ciCol(DEPT.id, day)).onSnapshot(snap => {
       const next = {};
       snap.docs.forEach(d => { const e = d.data(); if (e && e.key) next[e.key] = JSON.parse(JSON.stringify(e)); });
       CHECKINS = next; saveCiLocal();
+      refreshSoon();
+    }, () => {}),
+    // with departments: who is checked in at each of the others, and the totals from the admin page
+    ...(DEPT_ON ? DEPARTMENTS.filter(d => d.id !== DEPT.id).map(d => db.collection(ciCol(d.id, day)).onSnapshot(snap => {
+      const next = {};
+      snap.docs.forEach(x => { const e = x.data(); if (e && e.key) next[e.key] = JSON.parse(JSON.stringify(e)); });
+      OTHER_CI[d.id] = next;
+      refreshSoon();
+    }, () => {})) : []),
+    DEPT_ON && db.doc("settings/departments").onSnapshot(snap => {
+      DEPT_TOTALS = snap.exists ? JSON.parse(JSON.stringify(snap.data())) || {} : {};
       refreshSoon();
     }, () => {})
   ];
@@ -1395,9 +1451,9 @@ function subscribeDay() {
 // A tablet left open overnight: at midnight, clear yesterday and start following today.
 function startNewDay() {
   const now = new Date();
-  TODAY = fmtDate(now); DAY_KEY = isoDay(now); isoToday = DAY_KEY; HERE_KEY = "gb-here-" + TODAY;
+  TODAY = fmtDate(now); DAY_KEY = isoDay(now); isoToday = DAY_KEY; HERE_KEY = hereLocalKey(DEPT.id, TODAY);
   here = familiesHereToday(); hereFromDb = false;
-  CHECKINS = {}; ROSTER = { hotel: null, res: null }; rosterLive = false; SETUP = null;
+  CHECKINS = {}; OTHER_CI = {}; ROSTER = { hotel: null, res: null }; rosterLive = false; SETUP = null;
   selKey = null; qEl.value = ""; showExample = false;
   resetMatches(); pruneDayStorage();
   if (db) subscribeDay();
@@ -1584,6 +1640,8 @@ const STANDALONE = typeof window.claude === "undefined";
 // (server/gb-db.js, which sets GB_SERVER). Lists, check-ins and profiles are shared by every tablet through it, like on
 // claude.ai; the weather, Today's setup and lightning come straight from the weather service and NOAA, like on the website.
 const SERVER = !STANDALONE && window.GB_SERVER === true;
+// Today's lists ask for the lists password on the pool's server (once the admin sets one), and in the demo.
+const LISTS_GUARDED = SERVER || DEMO;
 const POOL = { lat: 25.8918, lon: -80.1247 };
 const NWS = "https://api.weather.gov", GLM_BUCKET = "https://noaa-goes19.s3.amazonaws.com";
 const H5WASM = "https://cdn.jsdelivr.net/npm/h5wasm@0.10.3/dist/esm/hdf5_hl.js";
@@ -1787,6 +1845,9 @@ async function standaloneWeatherUpdate() {
 }
 function startServerFeeds() {
   document.getElementById("saveNote").textContent = "Saved to the pool's database and shared by every tablet.";
+  document.querySelector(".backup .acts").insertAdjacentHTML("beforeend", `<button class="act" id="signOutBtn">Sign out of ${esc(DEPT.name)}</button>`);
+  document.getElementById("signOutBtn").addEventListener("click", () => openSheet({ title: `Sign this tablet out of ${DEPT.name}?`, focus: false,
+    html: "<p>It needs a department's passcode to sign in again.</p>", saveLabel: "Sign out", onSave() { location.href = "/logout"; } }));
   document.getElementById("savedRules").textContent = "Saved automatically at main pool check-in, in the pool's database and shared by every tablet. "
     + "Guests with no main pool check-in for a week, or past their check-out date, move to Archived. Hotel guests you've added preferences to stay here.";
   document.getElementById("archRules").textContent = "Guests with no main pool check-in for a week, or past their check-out date. Nothing here is deleted, and checking them in again moves them back.";
@@ -1818,7 +1879,12 @@ function startDemo() {
   document.querySelector(".draft-tag").textContent = "DEMO";
   document.querySelector(".draft-tag").title = "DEMO MODE: every guest is fictional. Not real hotel records.";
   document.querySelector("header .hmeta").insertAdjacentHTML("beforeend", `<div class="demo-acts">
+    <label class="demo-dept">Department <select id="demoDept" aria-label="Show the demo as this department's tablet">${DEPARTMENTS.map(d =>
+      `<option value="${d.id}"${d.id === DEPT.id ? " selected" : ""}>${esc(d.name)}</option>`).join("")}</select></label>
     <button type="button" id="demoGuideBtn">Demo guide</button><button type="button" id="demoResetBtn">Reset demo</button></div>`);
+  // On the pool's server each department signs in on its own tablet; here the demo just switches to it.
+  document.getElementById("demoDept").addEventListener("change", e => { try { store.setItem("gb-dept", e.target.value); } catch (x) {} location.reload(); });
+  DEPT_TOTALS = JSON.parse(JSON.stringify(DEMO_DATA.deptTotals || {}));
   document.getElementById("demoGuideBtn").addEventListener("click", openDemoGuide);
   document.getElementById("demoResetBtn").addEventListener("click", () => openSheet({ title: "Reset the demo?", focus: false,
     html: `<p>Every demo check-in, seat, note and change on this device goes back to the start of the demo shift.
@@ -1827,6 +1893,9 @@ function startDemo() {
   let seeded = null;
   try { seeded = store.getItem(DEMO_SEEDED); } catch (e) {}
   if (seeded !== DAY_KEY + ":" + (DEMO_DATA.version || 1)) seedDemo();   // a new day starts a fresh demo shift
+  else for (const d of DEPARTMENTS) if (d.id !== DEPT.id) {                // the other departments' tablets, on this device
+    try { OTHER_CI[d.id] = JSON.parse(store.getItem(ciLocalKey(d.id, DAY_KEY)) || "{}") || {}; } catch (e) { OTHER_CI[d.id] = {}; }
+  }
   startStandalone();                                                      // live weather, Today's setup and lightning
   setSync("local", "Demo data · this device only");
   document.getElementById("saveNote").textContent = "DEMO: fictional guests, saved on this device only and kept apart from real Guest Book data.";
@@ -1852,9 +1921,12 @@ function seedDemo() {
     if (typeof f.archivedAt === "number") f.archivedAt = day(f.archivedAt);
     return f;
   }));
-  CHECKINS = {}; here = new Set(); hereFromDb = false;
+  CHECKINS = {}; OTHER_CI = {}; here = new Set(); hereFromDb = false;
   resetMatches();
-  for (const c of d.checkins) {
+  // Each department's shift: the Main Pool's check-ins, and the other departments' (deptCheckins), on this device.
+  const shifts = { main: d.checkins, ...(d.deptCheckins || {}) }, byDept = {};
+  for (const [id, list] of Object.entries(shifts)) for (const c of list || []) {
+    const shift = byDept[id] = byDept[id] || {}, mine = id === DEPT.id;
     const g = c.src === "club" ? clubGuests().find(x => x.famId === c.id) : allGuests().find(x => x.src === c.src && x.room === c.room);
     if (!g) continue;
     const k = gKey(g);
@@ -1867,18 +1939,21 @@ function seedDemo() {
     if (c.need) e.need = { what: c.need.what, at: ago(Math.min(c.need.minutesAgo, c.minutesAgo - 1)) };
     if (c.served) e.served = c.served.map(x => ({ what: x.what, askedAt: ago(x.askedMinutesAgo), doneAt: ago(x.doneMinutesAgo) }));
     if (c.departedMinutesAgo) e.departedAt = ago(c.departedMinutesAgo);
-    CHECKINS[k] = e;
+    shift[k] = e;
     if (fam) {
-      if (!e.departedAt) here.add(fam.id);
+      if (!e.departedAt && mine) here.add(fam.id);
       fam.visits = [...new Set([...(fam.visits || []), DAY_KEY])];
       fam.lastVisitDay = DAY_KEY;
       if (c.seat) fam.lastSeat = c.seat;
       delete fam.archived; delete fam.archivedAt;
     }
   }
+  CHECKINS = byDept[DEPT.id] || {};
+  for (const x of DEPARTMENTS) if (x.id !== DEPT.id) OTHER_CI[x.id] = byDept[x.id] || {};
   resetMatches();
   saveLocal(); saveRosterLocal(); saveCiLocal();
   try {
+    for (const x of DEPARTMENTS) if (x.id !== DEPT.id) store.setItem(ciLocalKey(x.id, DAY_KEY), JSON.stringify(OTHER_CI[x.id]));
     store.setItem(HERE_KEY, JSON.stringify([...here]));
     store.removeItem("gb-ltg-staff");
     store.setItem(DEMO_SEEDED, DAY_KEY + ":" + (d.version || 1));
@@ -1886,7 +1961,7 @@ function seedDemo() {
   LTG.staff = null;
 }
 function resetDemo() {
-  try { for (const k of store.keys()) store.removeItem(k); } catch (e) {}
+  try { for (const k of store.keys()) if (k !== "gb-dept") store.removeItem(k); } catch (e) {}     // stays on the same department
   location.reload();
 }
 function openDemoGuide() {
@@ -2358,11 +2433,18 @@ let CHECKINS = {};                              // key -> entry
 // they left: they move to Here now's Departed section and stop counting as checked in. Checking them in again clears it.
 const isHere = e => !!e && !e.departedAt;
 const hereNow = () => Object.values(CHECKINS).filter(isHere);
+// Where else a guest is checked in right now: another department's tablet. [{ dept, at }]
+function elsewhere(k) {
+  if (!DEPT_ON) return [];
+  return DEPARTMENTS.filter(d => d.id !== DEPT.id && isHere((OTHER_CI[d.id] || {})[k])).map(d => ({ dept: d, at: OTHER_CI[d.id][k].at }));
+}
+const awayText = x => `At ${x.dept.name} since ${tStr(x.at)}`;
+const awayPills = k => elsewhere(k).map(x => `<span class="pill away" title="Checked in on the ${esc(x.dept.name)} tablet">${esc(awayText(x))}</span>`);
 let rosterLive = false;
 try { const s = store.getItem("gb-roster"); if (s) { const d = JSON.parse(s); if (d && d.day === DAY_KEY) ROSTER = d.roster; } } catch (e) {}
-try { const s = store.getItem("gb-ci-" + DAY_KEY); if (s) CHECKINS = JSON.parse(s) || {}; } catch (e) {}
+try { const s = store.getItem(ciLocalKey(DEPT.id, DAY_KEY)); if (s) CHECKINS = JSON.parse(s) || {}; } catch (e) {}
 function saveRosterLocal() { try { store.setItem("gb-roster", JSON.stringify({ day: DAY_KEY, roster: ROSTER })); } catch (e) {} }
-function saveCiLocal() { try { store.setItem("gb-ci-" + DAY_KEY, JSON.stringify(CHECKINS)); } catch (e) {} }
+function saveCiLocal() { try { store.setItem(ciLocalKey(DEPT.id, DAY_KEY), JSON.stringify(CHECKINS)); } catch (e) {} }
 
 const gKey = g => g.src === "club" ? docId("c-" + g.famId) : docId((g.src === "hotel" ? "h-" : "r-") + g.room + "-" + (g.last || g.name).toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 40));
 const gName = g => g.src === "hotel" ? g.last + (g.first ? ", " + g.first : "") : g.name;
@@ -2503,6 +2585,7 @@ function guestCard(g, opts = {}) {
   const blocked = g.src === "res" && g.str;
   const pills = [];
   if (blocked) pills.push('<span class="pill no">No pool access · short-term rental</span>');
+  pills.push(...awayPills(k));
   pills.push(`<span class="pill">${esc(g.src === "hotel" ? "St. Regis guest" : (g.type || "Resident"))}</span>`);
   if (g.vipCode) pills.push(`<span class="pill vip">VIP ${esc(g.vipCode)}</span>`);
   if (g.arriving) pills.push('<span class="pill arr">Arriving today</span>');
@@ -2544,6 +2627,7 @@ function compactCard(g, { k, ci, fam, blocked, notes, btn, roomLbl }) {
   const open = ciOpen.has(k), n = (g.notes || []).length, celeb = celebrating(g);
   const key = [];
   if (blocked) key.push('<span class="pill no">No pool access · short-term rental</span>');
+  key.push(...awayPills(k));
   if ((g.notes || []).some(n => WARNING.test(n)) || famWarnings(fam).length) key.push('<span class="pill warnf">Warning on file</span>');
   if (ci && ci.seat) key.push(`<span class="pill seat">${esc(seatText(ci.seat))}</span>`);
   if (g.vipCode) key.push(`<span class="pill vip">VIP ${esc(g.vipCode)}</span>`);
@@ -2587,11 +2671,12 @@ function toggleCard(k) {
 
 function renderLists() {
   const box = document.getElementById("lists");
-  const row = (label, r, unit) => r && r.date === DAY_KEY
-    ? `<div class="lists-row"><b>${label}</b><span>${r.guests.length} ${unit} · uploaded ${esc(tStr(r.uploadedAt))}</span></div>`
+  const row = (label, r, unit, kind) => r && r.date === DAY_KEY
+    ? `<div class="lists-row"><b>${label}</b><span>${r.guests.length} ${unit} · uploaded ${esc(tStr(r.uploadedAt))}</span>${LISTS_GUARDED
+        ? `<button type="button" class="g-link" data-dellist="${kind}">Delete</button>` : ""}</div>`
     : `<div class="lists-row miss"><b>${label}</b><span>Not uploaded yet today</span></div>`;
   box.innerHTML = `<div class="lists"><div class="lists-t">Today's lists · ${esc(TODAY)}</div>
-    ${row("Hotel", ROSTER.hotel, "guests")}${row("Residences", ROSTER.res, "units")}
+    ${row("Hotel", ROSTER.hotel, "guests", "hotel")}${row("Residences", ROSTER.res, "units", "res")}
     <div class="acts">${DEMO ? '<button class="act" id="upBtn" disabled>Real lists can\'t be uploaded in DEMO MODE</button>'
       : '<button class="act solid" id="upBtn">Upload today\'s lists</button>'}</div></div>`;
 }
@@ -2718,15 +2803,26 @@ function poolNumberHTML(all) {
   const missing = all.filter(e => chairsOf(e) === null && !daybedsOf(e)).length;
   const left = (n, one, many, cap) => n >= 0 ? `<span class="pool-open">${n} ${n === 1 ? one : many} open</span>`
     : `<span class="pool-over">${-n} ${-n === 1 ? one : many} over the ${cap}</span>`;
-  const over = chairs > POOL_CHAIRS || beds > POOL_DAYBEDS;
-  return `<div class="pool-num${over ? " over" : ""}" id="poolNum" aria-live="polite"><div class="pool-txt"><span>Pool Number:</span><div class="pool-figs">
-    <span class="pool-fig"><b>${chairs}</b><em>/ ${POOL_CHAIRS} chairs</em></span>
-    <span class="pool-fig pool-db" id="poolDb"><strong>${beds}</strong><em>/ ${POOL_DAYBEDS} DB</em></span></div>
-    <small>${left(POOL_CHAIRS - chairs, "chair", "chairs", POOL_CHAIRS)} · ${left(POOL_DAYBEDS - beds, "day bed", "day beds", POOL_DAYBEDS)}
-      · ${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
+  // This department's totals; one not known yet shows only what's in use (no open count, and no circle without chairs).
+  const T = deptTotals(), showBeds = T.daybeds !== 0 || beds > 0;
+  const over = (T.chairs !== null && chairs > T.chairs) || (T.daybeds !== null && beds > T.daybeds);
+  const open = [T.chairs !== null ? left(T.chairs - chairs, "chair", "chairs", T.chairs) : "",
+    T.daybeds !== null && showBeds ? left(T.daybeds - beds, "day bed", "day beds", T.daybeds) : ""].filter(Boolean);
+  return `<div class="pool-num${over ? " over" : ""}" id="poolNum" aria-live="polite"><div class="pool-txt"><span>${DEPT.kind === "beach" ? "Beach" : "Pool"} Number:</span><div class="pool-figs">
+    <span class="pool-fig"><b>${chairs}</b><em>${T.chairs !== null ? "/ " + T.chairs + " " : ""}chairs</em></span>
+    ${showBeds ? `<span class="pool-fig pool-db" id="poolDb"><strong>${beds}</strong><em>${T.daybeds !== null ? "/ " + T.daybeds + " " : ""}DB</em></span>` : ""}</div>
+    <small>${open.join(" · ")}${open.length ? `
+      · ` : ""}${all.length} checked-in ${all.length === 1 ? "party" : "parties"}${missing
       ? ` · <span class="pool-miss">${missing} with no chairs or day beds entered</span>` : ""}</small>
     <small class="pool-given" id="poolGiven"><span class="pool-open">Total Chairs Set Up: ${given}</span>${leftWith ? " · including guests who have left" : ""}</small>
-    <small class="pool-split" id="poolSplit">${split.map(([l, n]) => `${l}: <span class="pool-n">${n}</span>`).join(" · ")}</small></div>${occupancyRing(chairs, beds)}</div>`;
+    <small class="pool-split" id="poolSplit">${split.map(([l, n]) => `${l}: <span class="pool-n">${n}</span>`).join(" · ")}</small></div>${T.chairs !== null ? occupancyRing(chairs, beds, T) : ""}</div>`;
+}
+// This department's chair and day bed totals: the Main Pool's from its seating chart, the others' from the admin page
+// (null until the admin sets them).
+function deptTotals() {
+  if (DEPT.chart) return { chairs: POOL_CHAIRS, daybeds: POOL_DAYBEDS };
+  const t = DEPT_TOTALS[DEPT.id] || {}, n = v => Number.isInteger(v) && v >= 0 ? v : null;
+  return { chairs: n(t.chairs), daybeds: n(t.daybeds) };
 }
 // The circle's color follows how full the pool is: green up to 29%, then blending through yellow (50%) and orange (75%)
 // to red at 100%. Each stop is [percent, [hue, saturation, lightness]]; the track behind the arc is a light tint of it.
@@ -2744,14 +2840,17 @@ function ringColor(pct) {
 // The occupancy circle beside Pool Number: the share of the main pool's 52 chairs and 15 day beds in use, together,
 // colored by ringColor; red when full, or when either the chairs or the day beds are over. Past 100% the circle stays
 // closed and the figure says how far over.
-function occupancyRing(chairs, beds = 0) {
-  const cap = POOL_CHAIRS + POOL_DAYBEDS, pct = Math.round((chairs + beds) / cap * 100);
-  const lvl = pct >= 100 || chairs > POOL_CHAIRS || beds > POOL_DAYBEDS ? "full" : pct >= 80 ? "busy" : "ok";
+function occupancyRing(chairs, beds = 0, T = deptTotals()) {
+  // day beds count only where their total is known
+  const C = T.chairs, D = T.daybeds || 0, cap = C + D, used = chairs + (T.daybeds !== null ? beds : 0);
+  const pct = cap ? Math.round(used / cap * 100) : 100;
+  const lvl = pct >= 100 || chairs > C || (T.daybeds !== null && beds > D) ? "full" : pct >= 80 ? "busy" : "ok";
   const col = ringColor(lvl === "full" ? 100 : pct);
   const arc = pct <= 0 ? "" : pct >= 100 ? `<circle class="val" cx="18" cy="18" r="15.9155"/>`
     : `<circle class="val" cx="18" cy="18" r="15.9155" stroke-dasharray="${pct} 100"/>`;
-  return `<div class="pool-ring ${lvl}" id="poolRing" style="--ring: ${col.stroke}; --ring-trk: ${col.track}" role="img" title="${chairs} of ${POOL_CHAIRS} chairs and ${beds} of ${POOL_DAYBEDS} day beds taken"
-    aria-label="Pool occupancy: ${pct}% of ${POOL_CHAIRS} chairs and ${POOL_DAYBEDS} day beds (${chairs} chairs and ${beds} day beds taken)"><svg viewBox="0 0 36 36" aria-hidden="true">
+  const what = D ? `${C} chairs and ${D} day beds` : `${C} chairs`, taken = D ? `${chairs} chairs and ${beds} day beds taken` : `${chairs} chairs taken`;
+  return `<div class="pool-ring ${lvl}" id="poolRing" style="--ring: ${col.stroke}; --ring-trk: ${col.track}" role="img" title="${D ? `${chairs} of ${C} chairs and ${beds} of ${D} day beds taken` : `${chairs} of ${C} chairs taken`}"
+    aria-label="${DEPT.kind === "beach" ? "Beach" : "Pool"} occupancy: ${pct}% of ${what} (${taken})"><svg viewBox="0 0 36 36" aria-hidden="true">
     <circle class="trk" cx="18" cy="18" r="15.9155"/>${arc}</svg><div class="pool-pct" aria-hidden="true"><strong>${pct}%</strong></div></div>`;
 }
 // ---- Seating chart: the main pool as drawn on the pool chart, every chair and day bed, filled in for who's there ----
@@ -3043,10 +3142,10 @@ function zoomChart(dir) {
 }
 // Here now shows who's here as a list (the cards) or on the seating chart; each tablet remembers its choice.
 let hereMode = "list";
-try { if (store.getItem("gb-here-mode") === "chart") hereMode = "chart"; } catch (e) {}
-const hereModeHTML = () => `<div class="here-mode" role="group" aria-label="Show who's here as">${[["list", "List"], ["chart", "Seating chart"]].map(([m, t]) =>
+try { if (store.getItem("gb-here-mode") === "chart" && DEPT.chart) hereMode = "chart"; } catch (e) {}
+const hereModeHTML = () => !DEPT.chart ? "" : `<div class="here-mode" role="group" aria-label="Show who's here as">${[["list", "List"], ["chart", "Seating chart"]].map(([m, t]) =>
   `<button type="button" class="hm-btn${hereMode === m ? " on" : ""}" data-heremode="${m}" aria-pressed="${hereMode === m}">${t}</button>`).join("")}</div>`;
-function setHereMode(m) { hereMode = m === "chart" ? "chart" : "list"; chartPop = null; try { store.setItem("gb-here-mode", hereMode); } catch (e) {} renderHere(); }
+function setHereMode(m) { hereMode = m === "chart" && DEPT.chart ? "chart" : "list"; chartPop = null; try { store.setItem("gb-here-mode", hereMode); } catch (e) {} renderHere(); }
 function renderHere() {
   noteNewCheckins();
   const all = hereNow(), needN = all.filter(e => e.need).length, anyToday = Object.keys(CHECKINS).length;
@@ -3123,7 +3222,7 @@ function checklistText(rows) {
       .map(e => { const g = byKey.get(e.key); return { name: shortLast(e, g), room: roomShort(e, g), need: e.need, seat: e.seat }; });
   }
   const lines = checklistLines(rows);
-  return (DEMO ? "*DEMO – FICTIONAL GUESTS*\n" : "") + `*${hourLabel(new Date())} Guest/Resident Check In*\n(🚫): In need of Service\n(✅): Service Provided\n\n*Main Pool*\n` + (lines.length ? lines.join("\n") : "No guest");
+  return (DEMO ? "*DEMO – FICTIONAL GUESTS*\n" : "") + `*${hourLabel(new Date())} Guest/Resident Check In*\n(🚫): In need of Service\n(✅): Service Provided\n\n*${DEPT.name}*\n` + (lines.length ? lines.join("\n") : "No guest");
 }
 // Example only: 42 made-up parties, 3 needing water & food, 2 needing a server. Never saved anywhere.
 function exampleRows() {
@@ -3251,6 +3350,7 @@ function openGuest(k) {
   const n = g ? nights(g.arrive, g.depart) : null;
   const status = !g ? "Not on today's lists" : g.src === "hotel" ? "St. Regis hotel guest" : (g.type || "Resident") + (g.tower ? " · " + g.tower + " Tower" : "");
   const badges = [];
+  elsewhere(k).forEach(x => badges.push(`<span class="ov-badge away">${esc(awayText(x))}</span>`));
   if (g && g.vipCode) badges.push(`<span class="ov-badge vip">VIP ${esc(g.vipCode)}</span>`);
   if (blocked) badges.push('<span class="ov-badge no">No pool access · short-term rental</span>');
   if (warns.length) badges.push('<span class="ov-badge no">Warning on file</span>');
@@ -3402,7 +3502,7 @@ function renderBrief() {
 function writeCi(k, entry) {
   saveCiLocal();
   if (!db) return;
-  const ref = db.doc("checkins/" + DAY_KEY + "/entries/" + k);
+  const ref = db.doc(ciCol(DEPT.id, DAY_KEY) + "/" + k);
   queueWrite("ci:" + k, () => entry ? ref.set(entry) : ref.delete()).catch(onWriteError);
 }
 function toggleCheckin(k) {
@@ -3452,7 +3552,7 @@ function askSeat(k, g, cur, done) {
     : f.k === "daybeds" && !cur && last && last.daybeds ? { ...f, ph: "Last visit: " + dbText(last) } : f);
   const who = g ? gName(g) : (CHECKINS[k] || {}).name || "";
   openSheet({ title: (cur ? "Change seat · " : "Check in · ") + who, fields, values,
-    intro: g ? `<p class="seat-intro">${esc(roomLabel(g))}${roomGuests(g) ? " · " + esc(guestsTitle(roomGuests(g)).replace(" in this room", "")) + (roomParty(g) ? " (" + esc(roomParty(g)) + ")" : "") : ""}${blocked ? ' · <b class="seat-warn">No pool access · short-term rental</b>' : ""}</p>` : "",
+    intro: g ? `<p class="seat-intro">${esc(roomLabel(g))}${roomGuests(g) ? " · " + esc(guestsTitle(roomGuests(g)).replace(" in this room", "")) + (roomParty(g) ? " (" + esc(roomParty(g)) + ")" : "") : ""}${blocked ? ' · <b class="seat-warn">No pool access · short-term rental</b>' : ""}</p>${elsewhere(k).map(x => `<p class="seat-away">Checked in at ${esc(x.dept.name)} since ${esc(tStr(x.at))}</p>`).join("")}` : "",
     saveLabel: cur ? "Save seat" : blocked ? "Check in anyway" : "Check in",
     onSave(v) {
       const seat = {};
@@ -3619,11 +3719,56 @@ async function handleFiles(files) {
     openSheet({ title: "Couldn't read those files", focus: false, html: `<p>${problems.map(esc).join("<br>") || "Nothing found."}</p>`, saveLabel: "OK", onSave() {} });
     return;
   }
+  const replacing = ["hotel", "res"].some(kind => found[kind] && ROSTER[kind] && ROSTER[kind].date === DAY_KEY);
   openSheet({ title: "Save today's lists?", focus: false,
     html: parts.join("") + (problems.length ? `<p class="up-warn">${problems.map(esc).join("<br>")}</p>` : "") +
       `<p class="ci-hint">This replaces today's ${[found.hotel && "hotel", found.res && "residence"].filter(Boolean).join(" and ")} list on every tablet. Yesterday's lists are cleared.</p>`,
     saveLabel: "Save for today",
-    onSave() { saveRoster(found); } });
+    onSave() { setTimeout(() => withListsPassword(replacing ? "replace today's lists" : "upload today's lists", () => saveRoster(found))); } });
+}
+// ---- The lists password (on the pool's server, once the admin has set one) ----
+// Asked before today's lists are uploaded, replaced or deleted. The server checks it, and only then takes the change.
+// The demo shows the same step, with the password "demo".
+async function withListsPassword(what, then) {
+  if (!LISTS_GUARDED) { then(); return; }
+  if (SERVER) {
+    let st;
+    try {
+      const r = await fetch("/api/lists-status", { credentials: "same-origin", cache: "no-store" });
+      if (r.status === 401) { location.href = "/login"; return; }
+      st = await r.json();
+    } catch (e) { toast("Can't reach the pool's server — try again"); return; }
+    if (!st.required) { then(); return; }
+  }
+  openSheet({ title: "Lists password", fields: [{ k: "pw", label: "Lists password", type: "password" }], values: {},
+    intro: `<p class="seat-intro">Needed to ${esc(what)}. ${DEMO ? "In the demo, it's <b>demo</b>." : "The admin sets it."}</p>`,
+    saveLabel: "Continue",
+    onSave(v) {
+      if (DEMO) { if (v.pw !== "demo") return "That password isn't right."; setTimeout(then); return ""; }
+      const err = t => { if (sheetCfg) document.getElementById("sheetErr").textContent = t; };
+      fetch("/api/lists-unlock", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: v.pw }) })
+        .then(async r => {
+          if (r.ok) { closeSheet(); then(); return; }
+          const j = await r.json().catch(() => ({}));
+          if (j.code === "unauthenticated") { location.href = "/login"; return; }
+          err(j.message || "That password isn't right.");
+        }, () => err("Can't reach the pool's server — try again"));
+      return "Checking the password…";
+    } });
+}
+// Delete one of today's lists, on every tablet (Today's lists → Delete).
+function askDeleteList(kind) {
+  const name = kind === "hotel" ? "hotel" : "residences";
+  openSheet({ title: `Delete today's ${name} list?`, focus: false,
+    html: `<p>It comes off every tablet until it's uploaded again.${DEMO ? " In the demo, Reset demo brings it back." : ""}</p>`,
+    saveLabel: "Delete", onSave() { setTimeout(() => withListsPassword(`delete today's ${name} list`, () => deleteRoster(kind))); } });
+}
+function deleteRoster(kind) {
+  ROSTER[kind] = null;
+  if (db) queueWrite("roster:" + kind, () => db.doc("roster/" + DAY_KEY + "-" + kind).delete()).catch(onWriteError);
+  resetMatches(); saveRosterLocal();
+  toast(`Today's ${kind === "hotel" ? "hotel" : "residences"} list is deleted`);
+  render(qEl.value);
 }
 // A new upload replaces today's list of the same kind everywhere (a full overwrite, not a merge),
 // and every earlier day's lists are deleted from the database.
@@ -3680,7 +3825,7 @@ function openSheet(cfg) {
   document.getElementById("saveBtn").textContent = cfg.saveLabel || "Save";
   document.getElementById("sheetBody").innerHTML = cfg.html || (cfg.intro || "") + cfg.fields.map((fd, i) => {
     const val = esc(cfg.values[fd.k] ?? "");
-    const extra = (fd.mode ? ` inputmode="${fd.mode}"` : "") + (fd.ph ? ` placeholder="${esc(fd.ph)}"` : "");
+    const extra = (fd.mode ? ` inputmode="${fd.mode}"` : "") + (fd.ph ? ` placeholder="${esc(fd.ph)}"` : "") + (fd.type ? ` type="${fd.type}"` : "");
     const input = fd.area
       ? `<textarea name="${fd.k}" id="fd${i}">${val}</textarea>`
       : `<input name="${fd.k}" id="fd${i}" value="${val}" autocomplete="off"${fd.now === "time" ? ' data-time="1" placeholder="Type a time, e.g. 4:30"' : ""}${extra}>`;
@@ -3695,7 +3840,8 @@ function openSheet(cfg) {
   sheetBg.hidden = false;
   document.body.style.overflow = "hidden";
   const first = sheetForm.querySelector("input, textarea");
-  if (first && cfg.focus !== false) setTimeout(() => first.focus(), 50);
+  // the first box gets the cursor, unless a box was already tapped
+  if (first && cfg.focus !== false) setTimeout(() => { if (!sheetForm.contains(document.activeElement)) first.focus(); }, 50);
 }
 function closeSheet() {
   sheetBg.hidden = true; sheetCfg = null; detailKey = null;
@@ -3873,7 +4019,9 @@ function showSugg() {
   suggIdx = -1;
   if (!suggList.length) { suggEl.hidden = true; qEl.setAttribute("aria-expanded", "false"); return; }
   suggEl.innerHTML = suggList.map((g, i) => {
-    const k = gKey(g), tag = CHECKINS[k] ? '<span class="sg-tag in">✓ In</span>' : (g.src === "res" && g.str ? '<span class="sg-tag no">No pool</span>' : "");
+    const k = gKey(g), away = elsewhere(k)[0];
+    const tag = CHECKINS[k] && !CHECKINS[k].departedAt ? '<span class="sg-tag in">✓ In</span>' : away ? `<span class="sg-tag away" title="${esc(awayText(away))}">At ${esc(away.dept.name)}</span>`
+      : CHECKINS[k] ? '<span class="sg-tag in">✓ In</span>' : (g.src === "res" && g.str ? '<span class="sg-tag no">No pool</span>' : "");
     const withTxt = (g.sharers || []).length ? ` <small class="sg-with">& ${hl(g.sharers.map(x => x.last).join(", "), q)}</small>` : "";
     return `<button type="button" class="sg" role="option" data-pick="${esc(k)}" id="sg${i}"><span class="sg-name">${hl(gName(g), q)}${withTxt}</span>${tag}
       <span class="sg-room${g.src === "res" ? " res" : ""}" title="${roomGuests(g) ? guestsTitle(roomGuests(g)) : ""}">${esc([roomLabel(g), guestsTxt(roomGuests(g))].filter(Boolean).join(" · "))}</span></button>`;
@@ -3965,6 +4113,7 @@ document.getElementById("brief").addEventListener("toggle", e => {
 for (const id of ["checkin", "brief", "hereView", "dashView"]) document.getElementById(id).addEventListener("click", e => {
   const lt = e.target.closest("[data-ltg]"); if (lt) { lightningAction(lt.dataset.ltg); return; }
   if (e.target.closest("#upBtn")) { if (DEMO) { toast("Uploading real lists is turned off in DEMO MODE"); return; } document.getElementById("listFiles").click(); return; }
+  const dl = e.target.closest("[data-dellist]"); if (dl) { askDeleteList(dl.dataset.dellist); return; }
   if (e.target.closest("#clEx")) { showExample = !showExample; renderChecklist(); return; }
   const sv = e.target.closest("[data-svc]"); if (sv) { askService(sv.dataset.svc); return; }
   const sd = e.target.closest("[data-svcdone]"); if (sd) { serviceDone(sd.dataset.svcdone); return; }

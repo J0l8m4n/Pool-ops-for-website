@@ -90,7 +90,9 @@
       emit(ev.path);
     };
     events.onopen = () => { if (opened) resync(); opened = true; };
-    events.onerror = () => { if (events.readyState === EventSource.CLOSED) { events = null; setTimeout(listen, 5000); } };
+    // A closed stream can mean this tablet was signed out (a new passcode, or Sign out tablets on the admin page): asking
+    // the server once finds out, and api() takes the tablet to the sign-in page.
+    events.onerror = () => { if (events.readyState === EventSource.CLOSED) { events = null; api("/api/lists-status").catch(() => {}); setTimeout(listen, 5000); } };
   }
   async function resync() {
     for (const key of [...loaded]) {

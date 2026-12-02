@@ -3100,9 +3100,10 @@ function shortLast(e, g) {
 function roomShort(e, g) { return g ? (g.src === "hotel" ? (g.room || "TBA") : g.src === "club" ? "OC" : g.room) : String(e.room || "").replace(/^Rm\s*| · .*$/g, ""); }
 function hourLabel(d) { return d.toLocaleTimeString("en-US", { hour: "numeric" }).replace(/\s/g, " "); }
 const clock = iso => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, "").toLowerCase();
-// One line per checked-in party: last name and unit, then where they're sitting (section, chair numbers and day beds):
-//   "Berber, 1408; Section 4, Chairs 5-8 ✅"   or   "Berber, 1408; Section 4, Chairs 5-8 🚫; needs water & food at 4:12pm"
-//   "Moreau, 1410; Section 2, Chairs 3, 4, DB1-2 ✅"
+// One line per checked-in party: last name, unit and who set them up, then where they're sitting (section, chair numbers
+// and day beds):
+//   "Berber, 1408, By Maria; Section 4, Chairs 5-8 ✅"   or   "Berber, 1408, By Maria; Section 4, Chairs 5-8 🚫; needs water & food at 4:12pm"
+//   "Moreau, 1410; Section 2, Chairs 3, 4, DB1-2 ✅"   (nobody entered under Who set them up?)
 // Parties needing service go first. A party with no seat recorded is just "Berber, 1408; ✅".
 function checklistSeat(s) {
   if (!s) return "";
@@ -3112,7 +3113,7 @@ function checklistSeat(s) {
 }
 function checklistLines(rows) {
   const need = rows.filter(r => r.need).sort((a, b) => a.need.at.localeCompare(b.need.at)), ok = rows.filter(r => !r.need);
-  const who = r => [r.name, r.room].filter(Boolean).join(", ") + ";" + (checklistSeat(r.seat) ? " " + checklistSeat(r.seat) : "");
+  const who = r => [r.name, r.room, r.seat && r.seat.by ? "By " + r.seat.by : ""].filter(Boolean).join(", ") + ";" + (checklistSeat(r.seat) ? " " + checklistSeat(r.seat) : "");
   return [...need.map(r => `${who(r)} 🚫; needs ${r.need.what} at ${clock(r.need.at)}`), ...ok.map(r => `${who(r)} ✅`)];
 }
 function checklistText(rows) {
@@ -3134,7 +3135,7 @@ function exampleRows() {
     name: n,
     room: i % 4 === 3 ? ["C", "S", "N"][i % 3] + (400 + (i * 97) % 2100) : String(401 + (i * 53) % 2000),
     seat: { section: String(1 + (i % 4)), chairNos: i % 5 === 2 ? String(1 + (i * 7) % 8) : `${1 + (i * 7) % 6}-${3 + (i * 7) % 6}`,
-      ...({ 4: { daybeds: "3" }, 13: { daybeds: "1-2" } })[i] },
+      ...({ 4: { daybeds: "3" }, 13: { daybeds: "1-2" } })[i], by: ["Maria", "Jordan", "Andre", "Kim"][i % 4] },
     need: i === 4 || i === 17 || i === 29 ? { what: "water & food", at: t(12, 5 + i) }
         : i === 9 || i === 35 ? { what: "a server", at: t(12, 20 + (i % 9)) } : null
   }));
@@ -3430,22 +3431,23 @@ const SEAT_FORM = [
   { k: "chairs", label: "How many chairs did they request?", mode: "numeric", ph: "e.g. 2" },
   { k: "section", label: "Section number", mode: "numeric", ph: "e.g. 3" },
   { k: "chairNos", label: "Chair numbers", ph: "e.g. 12, 13" },
-  { k: "daybeds", label: "DB (day beds) · leave blank if none", pre: "DB", ph: "e.g. 1, or 1-2 for two", sep: true }
+  { k: "daybeds", label: "DB (day beds) · leave blank if none", pre: "DB", ph: "e.g. 1, or 1-2 for two", sep: true },
+  { k: "by", label: "Who set them up?", ph: "Name of the attendant" }
 ];
 function seatText(s) {
   if (!s) return "";
   const sec = s.section ? (/^sec(tion)?\b/i.test(s.section) ? s.section : "Section " + s.section) : "";
   const nos = s.chairNos ? (/[,&\s\-–]/.test(s.chairNos.trim()) ? "Chairs " : "Chair ") + s.chairNos : "";
   const n = typeof s.chairs === "number" ? `${s.chairs} chair${s.chairs === 1 ? "" : "s"}` : "";
-  return [sec, nos, dbText(s), n].filter(Boolean).join(" · ");
+  return [sec, nos, dbText(s), n, s.by ? "Set up by " + s.by : ""].filter(Boolean).join(" · ");
 }
 // Opens the seat question. `cur` is the seat already recorded (when changing it); done(seat) gets the answer.
 function askSeat(k, g, cur, done) {
   const fam = g ? gbMatch(g) : null, last = fam && fam.lastSeat;
   const blocked = g && g.src === "res" && g.str;
   const people = g ? (g.adults || 0) + (g.kids || 0) + (g.youth || 0) : 0;
-  const values = cur ? { chairs: cur.chairs ?? "", section: cur.section || "", chairNos: cur.chairNos || "", daybeds: cur.daybeds ? dbNos(cur.daybeds) : "" }
-    : { chairs: people || "", section: (last && last.section) || "", chairNos: "", daybeds: "" };
+  const values = cur ? { chairs: cur.chairs ?? "", section: cur.section || "", chairNos: cur.chairNos || "", daybeds: cur.daybeds ? dbNos(cur.daybeds) : "", by: cur.by || "" }
+    : { chairs: people || "", section: (last && last.section) || "", chairNos: "", daybeds: "", by: "" };
   const fields = SEAT_FORM.map(f => f.k === "chairNos" && !cur && last && last.chairNos ? { ...f, ph: "Last visit: " + last.chairNos }
     : f.k === "daybeds" && !cur && last && last.daybeds ? { ...f, ph: "Last visit: " + dbText(last) } : f);
   const who = g ? gName(g) : (CHECKINS[k] || {}).name || "";
@@ -3467,6 +3469,7 @@ function askSeat(k, g, cur, done) {
         if (d.match(/\d+/g).some(x => +x < 1 || +x > POOL_DAYBEDS)) return `There are ${POOL_DAYBEDS} day beds: use numbers from 1 to ${POOL_DAYBEDS}.`;
         seat.daybeds = d;
       }
+      if (v.by) seat.by = v.by.replace(/\s+/g, " ").slice(0, 60);      // the attendant who set the chairs up
       done(Object.keys(seat).length ? seat : null);
     } });
 }

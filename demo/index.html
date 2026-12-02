@@ -863,6 +863,7 @@
   :root {
     --navy: #10263b; --navy-2: #1a3854; --brass: #a8864f; --brass-soft: #d9c7a3; --ivory: #fffdf9; --hair: #e3dccf;
     --edge: #c8baa1;  /* the outline of the main sections: a fine warm line that sets them off the background */
+    --viz: #00809a; --viz-soft: #8fc7d1;  /* the Options charts' one hue (checked against the card, light and dark) */
     --ink: #172636; --muted: #5d6874; --faint: #8b949c;
     --blue: #1a3854; --blue-dark: #10263b; --blue-soft: #eef1f3; --blue-line: #e3dccf;
     --pool: #2b7686; --pool-soft: #edf3f2; --pool-line: #cadfe0; --water: #e7eff0;
@@ -987,6 +988,55 @@
   a.dept-link { display: block; text-decoration: none; }
   a.dept-link span { opacity: .7; }
   a.dept-link:hover, a.dept-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+  /* Options: this tablet, and today's numbers and charts */
+  .opt-tablet .opt-body { padding: 4px 16px 16px; }
+  .opt-note { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+  .opt-depts { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .opt-dept { width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 4px !important; background: var(--white); cursor: pointer; color: var(--ink); }
+  .opt-dept:hover { border-color: #ad9d80; }
+  .opt-dept b { display: block; font: 600 19px/1.2 var(--font-head); }
+  .opt-dept small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+  .opt-dept.on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); cursor: default; }
+  [data-theme="dark"] .opt-dept.on { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+  .opt-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt-acts .act { flex: 0 1 auto; }
+  .opt-h { margin-top: 22px; }
+  .opt-h .v-title { font-size: 26px; }
+  .opt-kpis .kpi.static { cursor: default; }
+  .opt-kpis .kpi.static:hover { box-shadow: var(--lift); border-color: var(--edge); }
+  .opt-kpis .kpi b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opt-kpis .kpi small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+  .viz-grid { display: grid; gap: 14px; max-width: 800px; }
+  .viz { padding: 14px 16px 12px; }
+  .viz-h b { display: block; font: 700 21px/1.2 var(--font-head); color: var(--ink); }
+  .viz-h span { display: block; margin-top: 2px; min-height: 18px; color: var(--muted); font-size: 13.5px; }
+  .viz-plot { position: relative; margin-top: 10px; }
+  .viz-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+  .viz-svg .g { stroke: var(--hair); stroke-width: 1; }
+  .viz-svg .base { stroke: var(--edge); stroke-width: 1; }
+  .viz-svg .ax { fill: var(--muted); font: 500 11px var(--font-label); font-variant-numeric: tabular-nums; }
+  .viz-svg .val { fill: var(--ink); font: 600 12px var(--font-label); }
+  .viz-svg .nm { fill: var(--ink); font: 600 13px var(--font-label); }
+  .viz-svg .mark { fill: var(--viz); }
+  .viz-svg .mark.other { fill: var(--viz-soft); }
+  .viz-svg .hit { fill: transparent; }
+  .viz-svg [data-tip] { outline: none; cursor: default; }
+  .viz-svg [data-tip]:hover .mark, .viz-svg [data-tip]:focus-visible .mark { filter: brightness(1.15); }
+  .viz-svg [data-tip]:focus-visible .mark { stroke: var(--ink); stroke-width: 1.5; }
+  .viz-svg .line { fill: none; stroke: var(--viz); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .viz-svg .wash { fill: var(--viz); opacity: .1; }
+  .viz-svg .dot { fill: var(--viz); }
+  .viz-svg .ring { fill: var(--white); }
+  .viz-svg .cross { stroke: var(--muted); stroke-width: 1; }
+  .viz-svg:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+  .viz-tip { position: absolute; z-index: 2; pointer-events: none; padding: 6px 9px; border-radius: 4px; background: var(--navy); color: #fbf7ef;
+             font: 600 12.5px/1.3 var(--font-label); white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  [data-theme="dark"] .viz-tip { background: #ece6da; color: #0f1c28; }
+  .viz-table { margin-top: 8px; }
+  .viz-table summary { cursor: pointer; color: var(--blue-dark); font-size: 13px; font-weight: 600; }
+  .viz-table table { width: 100%; max-width: 420px; margin-top: 8px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .viz-table th, .viz-table td { padding: 4px 8px; border-bottom: 1px solid var(--hair); text-align: left; }
+  .viz-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
   /* phone: a smaller title so the header stays on one line */
   @media (max-width: 600px) {
     h1 { font-size: 30px; white-space: nowrap; }
@@ -1006,7 +1056,7 @@
   .hmeta .hrow .sync { margin-top: 0; }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --navy: #08121b; --navy-2: #0e1d2b; --brass: #b8955a; --brass-soft: #d9c7a3; --ivory: #ece6da; --hair: #26374a; --edge: #3a5067;
+    --navy: #08121b; --navy-2: #0e1d2b; --brass: #b8955a; --brass-soft: #d9c7a3; --ivory: #ece6da; --hair: #26374a; --edge: #3a5067; --viz: #2fb0c4; --viz-soft: #2f6873;
     --ink: #ebe5d9; --muted: #a2acb6; --faint: #78838e;
     --blue: #c9ab72; --blue-dark: #dcc89f; --blue-soft: #1b2b3b; --blue-line: #26374a;
     --pool: #2f8595; --pool-soft: #142c36; --pool-line: #2b4f5a; --water: #0d1d28;
@@ -1051,6 +1101,7 @@
   <button class="tab" data-view="checkin"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/><path d="M8.5 11l1.8 1.8 3.4-3.6"/></svg><span class="short">Check-in</span><span class="long">Check-in</span></button>
   <button class="tab" data-view="today"><svg viewBox="0 0 24 24"><path d="M3 18c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 3 1.2 4.5 0 3-1.2 4.5 0"/><circle cx="9" cy="7" r="2.5"/><path d="M5 14c.6-2.6 2-4 4-4s3.4 1.4 4 4"/><path d="M16 4v9"/></svg><span class="short">Here now</span><span class="long">Here now</span><span class="cnt" id="hereCount"></span></button>
   <button class="tab" data-view="brief"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7.5h6"/></svg><span class="short">Guest Book</span><span class="long">Guest Book</span></button>
+  <button class="tab" data-view="options"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span class="short">Options</span><span class="long">Options</span></button>
 </nav>
 <main><div class="content">
   <div class="qwrap">
@@ -1077,6 +1128,11 @@
     <div class="v-head"><h2 class="v-title">Guest Book</h2><span class="v-sub">Today's In House and Arrivals, plus every guest's saved preferences</span></div>
     <div id="lists"></div>
     <div id="briefBody"></div>
+  </div>
+  <div id="optionsView" hidden>
+    <div class="v-head"><h2 class="v-title">Options</h2><span class="v-sub" id="optDate"></span></div>
+    <div id="optTablet"></div>
+    <div id="optStats"></div>
   </div>
   <input type="file" id="listFiles" accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
   <div id="hereView" hidden>
@@ -1338,7 +1394,7 @@ function pruneDayStorage() {
   } catch (e) {}
 }
 pruneDayStorage();
-try { let v = store.getItem("gb-view"); if (v === "all") v = "brief"; if (["today", "brief", "checkin", "dash"].includes(v)) view = v; } catch (e) {}
+try { let v = store.getItem("gb-view"); if (v === "all") v = "brief"; if (["today", "brief", "checkin", "dash", "options"].includes(v)) view = v; } catch (e) {}
 function saveHere() {
   try { store.setItem(HERE_KEY, JSON.stringify([...here])); } catch (e) {}
   if (!db) return;
@@ -1849,10 +1905,6 @@ async function standaloneWeatherUpdate() {
 }
 function startServerFeeds() {
   document.getElementById("saveNote").textContent = "Saved to the pool's database and shared by every tablet.";
-  document.querySelector(".backup .acts").insertAdjacentHTML("beforeend", `<button class="act" id="signOutBtn">Sign out of ${esc(DEPT.name)}</button>`);
-  document.getElementById("signOutBtn").addEventListener("click", () => openSheet({ title: `Sign this tablet out of ${DEPT.name}?`, focus: false,
-    html: `<p>${esc(DEPT.name)} asks for its passcode again on this tablet. Other departments signed in here stay signed in.</p>`,
-    saveLabel: "Sign out", onSave() { location.href = "/logout?dept=" + DEPT.id; } }));
   // On the pool's server, the department's name in the header goes back to the departments.
   const sub = document.getElementById("deptName");
   if (sub) sub.outerHTML = `<a class="brand-sub dept-link" id="deptName" href="/" title="Choose another department">${esc(DEPT.name)} <span aria-hidden="true">· Switch</span></a>`;
@@ -2087,15 +2139,17 @@ function render(filter) {
   document.getElementById("clubList").innerHTML = clubOut.length ? clubOut.join("")
     : `<div class="none">${q ? "No Ocean Club members match." : "No Ocean Club members yet. Tap <b>+ Add member</b>."}</div>`;
   updateChrome();
-  const ciOn = view === "checkin", brOn = view === "brief", hereOn = view === "today", dashOn = view === "dash";
+  const ciOn = view === "checkin", brOn = view === "brief", hereOn = view === "today", dashOn = view === "dash", optOn = view === "options";
   document.getElementById("dashView").hidden = !dashOn;
-  document.querySelector(".qwrap").hidden = dashOn;
+  document.getElementById("optionsView").hidden = !optOn;
+  document.querySelector(".qwrap").hidden = dashOn || optOn;
+  if (optOn) renderOptions();
   if (dashOn) renderDash();
   document.getElementById("checkin").hidden = !ciOn;
   document.getElementById("brief").hidden = !brOn;
   document.getElementById("hereView").hidden = !hereOn;
   document.getElementById("gbView").hidden = view !== "brief";
-  document.body.classList.toggle("wide", hereOn || dashOn || brOn);
+  document.body.classList.toggle("wide", hereOn || dashOn || brOn || optOn);
   qEl.placeholder = "Last name or room # (e.g. 1205, C402)";
   if (hereOn) renderHere();
   { const n = hereNow().length, nd = hereNow().filter(e => e.need).length;
@@ -3797,6 +3851,253 @@ function saveRoster(found) {
   toast(replaced.length ? `Replaced the earlier ${replaced.join(" and ")} list${replaced.length > 1 ? "s" : ""} on every tablet` : "Today's lists saved");
   render(qEl.value);
 }
+
+// ================= OPTIONS =================
+// The Options tab: this tablet (switch department, sign out; on the pool's server and in the demo) and today at this
+// department: the numbers of the day and three charts. Check-ins by hour (the busiest hour), chairs and day beds in use
+// through the day (its highest point) and setups by team member (from "Who set them up?"). Each chart has a hover
+// readout and a table of its numbers; one chart hue (--viz), checked for both light and dark.
+
+// Today's numbers, from this department's check-ins: entries as in CHECKINS, now in ms.
+function dayStats(entries, nowMs = Date.now()) {
+  const list = Object.values(entries || {}).filter(e => e && e.at && Number.isFinite(Date.parse(e.at)));
+  const t = iso => Date.parse(iso);
+  const units = e => (chairsOf(e) || 0) + daybedsOf(e);
+  const returns = e => (Array.isArray(e.returns) ? e.returns : []).filter(r => r && Number.isFinite(t(r.backAt)));
+  // When each party was here: from check-in to leaving, and again from each return.
+  const spans = e => {
+    const out = []; let start = t(e.at);
+    for (const r of returns(e)) { if (Number.isFinite(t(r.departedAt))) out.push([start, t(r.departedAt)]); start = t(r.backAt); }
+    const end = e.departedAt && Number.isFinite(t(e.departedAt)) ? t(e.departedAt) : nowMs;
+    out.push([start, Math.max(start, end)]);
+    return out.filter(([a, b]) => b >= a);
+  };
+  // Every check-in, a "Check in again" included.
+  const arrivals = list.flatMap(e => [t(e.at), ...returns(e).map(r => t(r.backAt))]).sort((a, b) => a - b);
+  const hourOf = ms => new Date(ms).getHours();
+  let byHour = [], busiest = null;
+  if (arrivals.length) {
+    const h0 = hourOf(arrivals[0]), h1 = Math.max(hourOf(arrivals[arrivals.length - 1]), Math.min(23, hourOf(nowMs)));
+    for (let h = h0; h <= h1; h++) byHour.push({ hour: h, n: arrivals.filter(a => hourOf(a) === h).length });
+    busiest = byHour.reduce((best, x) => (x.n > best.n ? x : best), byHour[0]);
+  }
+  // Chairs and day beds in use through the day: up at each check-in, down at each departure.
+  const ev = [];
+  for (const e of list) { const u = units(e); if (!u) continue; for (const [a, b] of spans(e)) { ev.push([a, u]); if (b < nowMs) ev.push([b, -u]); } }
+  ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);              // at the same moment, departures first
+  const dayStart = arrivals.length ? new Date(arrivals[0]).setMinutes(0, 0, 0) : nowMs;
+  const series = [{ t: dayStart, v: 0 }]; let v = 0, peak = { v: 0, t: null };
+  for (const [at, d] of ev) { v += d; series.push({ t: at, v }); if (v > peak.v) peak = { v, t: at }; }
+  series.push({ t: Math.max(nowMs, series[series.length - 1].t), v });
+  // Who set them up: parties, chairs and day beds per team member (the same name however it was typed).
+  const people = new Map();
+  for (const e of list) {
+    const by = e.seat && e.seat.by ? String(e.seat.by).replace(/\s+/g, " ").trim() : "";
+    if (!by) continue;
+    const k = by.toLowerCase(), p = people.get(k) || { name: by, setups: 0, chairs: 0, daybeds: 0 };
+    p.setups++; p.chairs += chairsOf(e) || 0; p.daybeds += daybedsOf(e);
+    people.set(k, p);
+  }
+  const ranked = [...people.values()].sort((a, b) => b.setups - a.setups || b.chairs - a.chairs || a.name.localeCompare(b.name));
+  const served = list.flatMap(e => Array.isArray(e.served) ? e.served : []).filter(x => x && Number.isFinite(t(x.askedAt)) && Number.isFinite(t(x.doneAt)));
+  const waits = served.map(x => Math.max(0, (t(x.doneAt) - t(x.askedAt)) / 60000));
+  return {
+    parties: list.length, checkins: arrivals.length, departed: list.filter(e => e.departedAt).length, here: list.filter(isHere).length,
+    chairs: list.reduce((n, e) => n + (chairsOf(e) || 0), 0), daybeds: list.reduce((n, e) => n + daybedsOf(e), 0),
+    byHour, busiest, series, peak, people: ranked, unnamed: list.filter(e => e.seat && !e.seat.by).length,
+    served: served.length, avgServeMin: waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null,
+    waiting: list.filter(e => isHere(e) && e.need).length
+  };
+}
+const hourText = h => new Date(2026, 0, 1, h).toLocaleTimeString("en-US", { hour: "numeric" });
+const timeText = ms => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+// Clean axis steps: 0, 2, 4… or 0, 5, 10…
+function niceTicks(max, want = 4) {
+  if (max <= 0) return [0, 1];
+  const raw = max / want, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag;
+  const top = Math.ceil(max / step) * step, out = [];
+  for (let v = 0; v <= top + 1e-9; v += Math.max(1, step)) out.push(Math.round(v));
+  return out;
+}
+// A bar with a 4px rounded data end and a square base: vertical (up from y0) or horizontal (right from x0).
+const colPath = (x, w, y, y0) => { const r = Math.min(4, w / 2, (y0 - y) / 2 || 0);
+  return `M${x},${y0}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y0}Z`; };
+const barPath = (x0, y, x, h) => { const r = Math.min(4, h / 2, (x - x0) / 2 || 0);
+  return `M${x0},${y}H${x - r}Q${x},${y} ${x},${y + r}V${y + h - r}Q${x},${y + h} ${x - r},${y + h}H${x0}Z`; };
+
+function vizCard(id, title, sub, body, table) {
+  return `<section class="panel viz" id="${id}" aria-labelledby="${id}-t"><div class="viz-h"><b id="${id}-t">${title}</b><span>${sub}</span></div>
+    <div class="viz-plot">${body}<div class="viz-tip" role="status" hidden></div></div>
+    ${table ? `<details class="viz-table"><summary>Show the numbers</summary>${table}</details>` : ""}</section>`;
+}
+const vizW = () => Math.max(300, Math.min(760, ((document.getElementById("optStats") || {}).clientWidth || 700) - 34));
+
+// Check-ins by hour: one column per hour, the busiest labeled.
+function hourChart(st) {
+  const W = vizW(), H = 210, L = 30, R = 8, T = 18, B = 26, ticks = niceTicks(Math.max(...st.byHour.map(x => x.n)));
+  const top = ticks[ticks.length - 1], n = st.byHour.length, slot = (W - L - R) / n, bw = Math.min(24, slot * .62);
+  const y = v => T + (H - T - B) * (1 - v / top), every = Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 46)));
+  const grid = ticks.map(v => `<line class="g" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+  const bars = st.byHour.map((x, i) => { const cx = L + slot * i + slot / 2, label = `${hourText(x.hour)} – ${hourText((x.hour + 1) % 24)}: ${plural(x.n, "check-in", "check-ins")}`;
+    return `<g class="col" tabindex="0" data-tip="${esc(label)}" aria-label="${esc(label)}"><rect class="hit" x="${cx - slot / 2}" y="${T}" width="${slot}" height="${H - T - B}"/>
+      ${x.n ? `<path class="mark" d="${colPath(cx - bw / 2, bw, y(x.n), y(0))}"/>` : ""}
+      ${x === st.busiest && x.n ? `<text class="val" x="${cx}" y="${y(x.n) - 6}" text-anchor="middle">${x.n}</text>` : ""}
+      ${i % every === 0 ? `<text class="ax" x="${cx}" y="${H - 8}" text-anchor="middle">${hourText(x.hour)}</text>` : ""}</g>`; }).join("");
+  const table = `<table><thead><tr><th>Hour</th><th>Check-ins</th></tr></thead><tbody>${st.byHour.map(x => `<tr><td>${hourText(x.hour)}</td><td>${x.n}</td></tr>`).join("")}</tbody></table>`;
+  return vizCard("vizHours", "Check-ins by hour", st.busiest && st.busiest.n ? `Busiest: ${hourText(st.busiest.hour)} – ${hourText((st.busiest.hour + 1) % 24)}, ${plural(st.busiest.n, "check-in", "check-ins")}` : "",
+    `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Check-ins by hour">${grid}<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>${bars}</svg>`, table);
+}
+// Chairs and day beds in use through the day: a step line with a light wash, its highest point marked.
+function occupancyChart(st, T) {
+  const W = vizW(), H = 220, L = 30, R = 12, TOP = 22, B = 26, s = st.series, t0 = s[0].t, t1 = Math.max(s[s.length - 1].t, t0 + 36e5);
+  const cap = T.chairs !== null ? T.chairs + (T.daybeds || 0) : null;
+  const ticks = niceTicks(Math.max(st.peak.v, 1)), top = ticks[ticks.length - 1];
+  const x = ms => L + (W - L - R) * (ms - t0) / (t1 - t0), y = v => TOP + (H - TOP - B) * (1 - v / top);
+  let d = `M${x(s[0].t)},${y(s[0].v)}`;
+  for (let i = 1; i < s.length; i++) d += `H${x(s[i].t)}V${y(s[i].v)}`;
+  const area = d + `V${y(0)}H${x(s[0].t)}Z`;
+  const grid = ticks.map(v => `<line class="g" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+  const hours = []; for (let h = new Date(t0).getHours(); new Date(t0).setHours(h, 0, 0, 0) <= t1; h++) hours.push(new Date(t0).setHours(h, 0, 0, 0));
+  const every = Math.ceil(hours.length / Math.max(1, Math.floor((W - L - R) / 52)));
+  const xl = hours.map((ms, i) => i % every ? "" : `<text class="ax" x="${x(ms)}" y="${H - 8}" text-anchor="middle">${hourText(new Date(ms).getHours())}</text>`).join("");
+  const pk = st.peak.t !== null ? (() => { const px = x(st.peak.t), py = y(st.peak.v), right = px > W - 120;
+    return `<circle class="ring" cx="${px}" cy="${py}" r="6"/><circle class="dot" cx="${px}" cy="${py}" r="4"/>
+      <text class="val" x="${right ? px - 9 : px + 9}" y="${py - 8}" text-anchor="${right ? "end" : "start"}">Highest ${st.peak.v} · ${timeText(st.peak.t)}</text>`; })() : "";
+  const pts = s.map(p => ({ t: p.t, v: p.v }));
+  const sub = st.peak.t !== null ? `Highest: ${plural(st.peak.v, "chair or day bed", "chairs and day beds")} in use at ${timeText(st.peak.t)}${cap ? ` (${Math.round(st.peak.v / cap * 100)}% full)` : ""}` : "";
+  const table = `<table><thead><tr><th>Time</th><th>In use</th></tr></thead><tbody>${pts.filter((p, i) => i === 0 || p.v !== pts[i - 1].v || i === pts.length - 1)
+    .map(p => `<tr><td>${timeText(p.t)}</td><td>${p.v}</td></tr>`).join("")}</tbody></table>`;
+  return vizCard("vizOcc", "Chairs and day beds in use", sub,
+    `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Chairs and day beds in use through the day" data-t0="${t0}" data-t1="${t1}"
+      data-l="${L}" data-r="${W - R}" data-pts="${esc(JSON.stringify(pts))}" data-cap="${cap ?? ""}" tabindex="0">${grid}<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>
+      <path class="wash" d="${area}"/><path class="line" d="${d}"/>${pk}${xl}<line class="cross" x1="0" x2="0" y1="${TOP}" y2="${y(0)}" hidden/></svg>`, table);
+}
+// Setups by team member: ranked bars, largest first; past eight, the rest together as "Everyone else".
+function setupsChart(st) {
+  let rows = st.people.slice(0, 8);
+  if (st.people.length > 8) { const rest = st.people.slice(7); rows = st.people.slice(0, 7).concat([{ name: `Everyone else (${rest.length})`, setups: rest.reduce((n, p) => n + p.setups, 0),
+    chairs: rest.reduce((n, p) => n + p.chairs, 0), daybeds: rest.reduce((n, p) => n + p.daybeds, 0), other: true }]); }
+  const W = vizW(), rowH = 34, nameW = Math.min(150, Math.max(90, Math.max(...rows.map(p => p.name.length)) * 7.4 + 8)), H = rows.length * rowH + 8;
+  const x0 = nameW, x1 = W - 70, max = Math.max(...rows.map(p => p.setups)), bh = 20;
+  const bars = rows.map((p, i) => { const y = 4 + i * rowH, w = Math.max(2, (x1 - x0) * p.setups / max);
+    const label = `${p.name}: ${plural(p.setups, "setup", "setups")} · ${plural(p.chairs, "chair", "chairs")}${p.daybeds ? " · " + plural(p.daybeds, "day bed", "day beds") : ""}`;
+    return `<g class="bar" tabindex="0" data-tip="${esc(label)}" aria-label="${esc(label)}"><rect class="hit" x="0" y="${y}" width="${W}" height="${rowH}"/>
+      <text class="nm" x="${x0 - 10}" y="${y + bh / 2 + 9}" text-anchor="end">${esc(p.name)}</text>
+      <path class="mark${p.other ? " other" : ""}" d="${barPath(x0, y + 6, x0 + w, bh)}"/>
+      <text class="val" x="${x0 + w + 8}" y="${y + bh / 2 + 10}">${p.setups}</text></g>`; }).join("");
+  const top = st.people[0];
+  const table = `<table><thead><tr><th>Team member</th><th>Setups</th><th>Chairs</th><th>Day beds</th></tr></thead><tbody>${st.people.map(p =>
+    `<tr><td>${esc(p.name)}</td><td>${p.setups}</td><td>${p.chairs}</td><td>${p.daybeds}</td></tr>`).join("")}</tbody></table>`;
+  return vizCard("vizSetups", "Setups by team member", `Most: ${esc(top.name)}, ${plural(top.setups, "setup", "setups")}${st.unnamed ? ` · ${plural(st.unnamed, "party", "parties")} with no name entered` : ""}`,
+    `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Setups by team member">${bars}</svg>`, table);
+}
+
+function statsHTML() {
+  const st = dayStats(CHECKINS), T = deptTotals();
+  const tile = (label, value, sub, id) => `<div class="kpi static" id="${id}"><span>${label}</span><b>${value}</b><small>${sub || "&nbsp;"}</small></div>`;
+  const cap = T.chairs !== null ? T.chairs + (T.daybeds || 0) : null;
+  const kpis = `<div class="kpis opt-kpis">
+    ${tile("Check-ins today", st.checkins, `${plural(st.parties, "party", "parties")} · ${st.here} here now`, "kCheckins")}
+    ${tile("Total chairs set up", st.chairs, st.daybeds ? plural(st.daybeds, "day bed", "day beds") + " too" : "", "kChairs")}
+    ${tile("Busiest hour", st.busiest && st.busiest.n ? hourText(st.busiest.hour) : "—", st.busiest && st.busiest.n ? plural(st.busiest.n, "check-in", "check-ins") : "", "kBusiest")}
+    ${tile("Highest occupancy", st.peak.t !== null ? st.peak.v : "—", st.peak.t !== null ? `at ${timeText(st.peak.t)}${cap ? ` · ${Math.round(st.peak.v / cap * 100)}% full` : ""}` : "", "kPeak")}
+    ${tile("Most setups", st.people[0] ? esc(st.people[0].name) : "—", st.people[0] ? plural(st.people[0].setups, "setup", "setups") : "", "kTop")}
+    ${tile("Service", st.served, st.served ? `served · ${st.avgServeMin} min on average${st.waiting ? ` · ${st.waiting} waiting` : ""}` : st.waiting ? `${st.waiting} waiting` : "requests served", "kService")}
+  </div>`;
+  if (!st.parties) return `<div class="v-head opt-h"><h3 class="v-title">Today at ${esc(DEPT.name)}</h3></div>${kpis}
+    <div class="ci-hint">No check-ins yet today. The charts fill in as guests check in.</div>`;
+  return `<div class="v-head opt-h"><h3 class="v-title">Today at ${esc(DEPT.name)}</h3><span class="v-sub">Updates as guests check in and leave</span></div>${kpis}
+    <div class="viz-grid">${hourChart(st)}${occupancyChart(st, T)}${st.people.length ? setupsChart(st)
+      : vizCard("vizSetups", "Setups by team member", "", `<div class="ci-hint">Nobody's name is entered yet. Fill in <b>Who set them up?</b> at check-in.</div>`, "")}</div>`;
+}
+
+// This tablet: its department, the others to switch to, and signing out (the pool's server and the demo only).
+let tabletStates = null, tabletAt = 0;
+function loadTabletStates() {
+  if (!SERVER || Date.now() - tabletAt < 20000) return;
+  tabletAt = Date.now();
+  fetch("/api/tablet", { cache: "no-store", credentials: "same-origin" }).then(r => r.json()).then(j => {
+    tabletStates = j.states || {};
+    try { localStorage.setItem("gb-tablet", JSON.stringify({ states: tabletStates, last: DEPT.id })); } catch (e) {}
+    if (view === "options") document.getElementById("optTablet").innerHTML = tabletHTML();
+  }).catch(() => {});
+}
+function tabletHTML() {
+  if (!(SERVER || DEMO)) return "";
+  const st = id => id === DEPT.id ? "This tablet now" : DEMO ? "Switch the demo" : !tabletStates ? "" : tabletStates[id] === "in" ? "✓ Signed in on this tablet"
+    : tabletStates[id] === "off" ? "Not set up yet" : "Passcode needed";
+  const rows = DEPARTMENTS.map(d => `<li><button type="button" class="opt-dept${d.id === DEPT.id ? " on" : ""}" data-optdept="${d.id}"${d.id === DEPT.id ? ' aria-current="true"' : ""}>
+    <b>${esc(d.name)}</b><small>${st(d.id)}</small></button></li>`).join("");
+  return `<section class="panel opt-tablet" aria-labelledby="optTabletH"><div class="panel-h" id="optTabletH">This tablet<span>${esc(DEPT.name)}</span></div>
+    <div class="opt-body"><p class="opt-note">Switch department${SERVER ? ": a department this tablet isn't signed in to asks for its passcode once." : " (in the demo, each department has its own made-up shift)."}</p>
+      <ul class="opt-depts">${rows}</ul>
+      <div class="acts opt-acts"><button type="button" class="act" id="optSignOut">Sign out of ${esc(DEPT.name)}</button>
+        <button type="button" class="act" id="optSignOutAll">Sign out of every department</button></div></div></section>`;
+}
+function renderOptions() {
+  document.getElementById("optDate").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  document.getElementById("optTablet").innerHTML = tabletHTML();
+  document.getElementById("optStats").innerHTML = statsHTML();
+  loadTabletStates();
+}
+function signOut(all) {
+  if (DEMO) { toast("On the pool's server this signs the tablet out. There's no sign-in in the demo."); return; }
+  openSheet({ title: all ? "Sign this tablet out of every department?" : `Sign this tablet out of ${DEPT.name}?`, focus: false,
+    html: `<p>${all ? "Every department" : esc(DEPT.name)} asks for its passcode again on this tablet.${all ? "" : " Other departments signed in here stay signed in."}</p>`,
+    saveLabel: "Sign out", onSave() { location.href = all ? "/logout" : "/logout?dept=" + DEPT.id; } });
+}
+// Hover and keyboard readouts on the charts.
+function vizTip(plot, text, px, py) {
+  const tip = plot.querySelector(".viz-tip"); if (!tip) return;
+  if (text == null) { tip.hidden = true; return; }
+  tip.textContent = text; tip.hidden = false;
+  const w = tip.offsetWidth, maxX = plot.clientWidth - w - 4;
+  tip.style.left = Math.max(4, Math.min(maxX, px - w / 2)) + "px"; tip.style.top = Math.max(0, py - tip.offsetHeight - 10) + "px";
+}
+function occAt(svg, clientX) {
+  const box = svg.getBoundingClientRect(), W = +svg.getAttribute("width"), sx = (clientX - box.left) * W / box.width;
+  const l = +svg.dataset.l, r = +svg.dataset.r, t0 = +svg.dataset.t0, t1 = +svg.dataset.t1;
+  const ms = t0 + (Math.max(l, Math.min(r, sx)) - l) / (r - l) * (t1 - t0), pts = JSON.parse(svg.dataset.pts);
+  let v = 0; for (const p of pts) { if (p.t <= ms) v = p.v; else break; }
+  const cap = +svg.dataset.cap;
+  return { x: Math.max(l, Math.min(r, sx)), text: `${timeText(ms)}: ${v} in use${cap ? ` · ${Math.round(v / cap * 100)}% full` : ""}`, px: (Math.max(l, Math.min(r, sx))) * box.width / W };
+}
+const optView = document.getElementById("optionsView");
+optView.addEventListener("pointermove", e => {
+  const plot = e.target.closest(".viz-plot"); if (!plot) return;
+  const occ = e.target.closest("svg[data-pts]");
+  if (occ) {
+    const o = occAt(occ, e.clientX), cross = occ.querySelector(".cross");
+    cross.setAttribute("x1", o.x); cross.setAttribute("x2", o.x); cross.removeAttribute("hidden");
+    vizTip(plot, o.text, o.px, e.clientY - plot.getBoundingClientRect().top); return;
+  }
+  const g = e.target.closest("[data-tip]");
+  vizTip(plot, g ? g.dataset.tip : null, e.clientX - plot.getBoundingClientRect().left, e.clientY - plot.getBoundingClientRect().top);
+});
+// leaving a chart (not just moving between its parts) hides its readout
+optView.addEventListener("pointerout", e => {
+  const plot = e.target.closest(".viz-plot"); if (!plot || plot.contains(e.relatedTarget)) return;
+  vizTip(plot, null); plot.querySelectorAll(".cross").forEach(c => c.setAttribute("hidden", ""));
+});
+optView.addEventListener("focusin", e => {
+  const g = e.target.closest("[data-tip]"), plot = e.target.closest(".viz-plot"); if (!g || !plot) return;
+  const b = g.getBoundingClientRect(), pb = plot.getBoundingClientRect();
+  vizTip(plot, g.dataset.tip, b.left - pb.left + b.width / 2, b.top - pb.top + 10);
+});
+optView.addEventListener("focusout", e => { const plot = e.target.closest(".viz-plot"); if (plot) vizTip(plot, null); });
+optView.addEventListener("click", e => {
+  const d = e.target.closest("[data-optdept]");
+  if (d) {
+    const id = d.dataset.optdept; if (id === DEPT.id) return;
+    if (DEMO) { try { store.setItem("gb-dept", id); } catch (x) {} location.reload(); return; }
+    location.href = "/d/" + id; return;
+  }
+  if (e.target.closest("#optSignOut")) { signOut(false); return; }
+  if (e.target.closest("#optSignOutAll")) { signOut(true); return; }
+});
+let optResize;
+window.addEventListener("resize", () => { clearTimeout(optResize); optResize = setTimeout(() => { if (view === "options") document.getElementById("optStats").innerHTML = statsHTML(); }, 150); });
 
 // ---- Toast ----
 let toastT;

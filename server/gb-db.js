@@ -15,6 +15,10 @@
   const idOf = p => p.split("/").pop();
   const meta = Object.freeze({ fromCache: false, hasPendingWrites: false });
   const soon = fn => Promise.resolve().then(fn);
+  // Every request says which department's Guest Book this is (the server signs each in separately on a tablet).
+  const DEPT = typeof window.GB_DEPT === "string" ? window.GB_DEPT : "";
+  const withDept = u => DEPT ? u + (u.includes("?") ? "&" : "?") + "dept=" + encodeURIComponent(DEPT) : u;
+  const signIn = () => { location.href = DEPT ? "/d/" + encodeURIComponent(DEPT) : "/"; };
 
   const docs = new Map();                 // path -> body, for every document this tablet has seen
   const loaded = new Set();               // "c:<collection>" and "d:<document>" fetched from the server
@@ -26,9 +30,9 @@
   }
   async function api(url, opts = {}) {
     let r;
-    try { r = await fetch(url, { credentials: "same-origin", cache: "no-store", ...opts }); }
+    try { r = await fetch(withDept(url), { credentials: "same-origin", cache: "no-store", ...opts }); }
     catch (e) { throw { code: "unavailable", message: "Can't reach the pool's server" }; }
-    if (r.status === 401) { location.href = "/login"; throw { code: "unauthenticated", message: "Signed out" }; }
+    if (r.status === 401) { signIn(); throw { code: "unauthenticated", message: "Signed out" }; }
     if (!r.ok) {
       let e = {};
       try { e = await r.json(); } catch (x) {}
@@ -81,7 +85,7 @@
   let events = null, opened = false;
   function listen() {
     if (events) return;
-    events = new EventSource("/api/events");
+    events = new EventSource(withDept("/api/events"));
     events.onmessage = m => {
       let ev;
       try { ev = JSON.parse(m.data); } catch (e) { return; }

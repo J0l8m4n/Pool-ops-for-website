@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Guest Book">
+<meta name="robots" content="noindex">
+<title>Guest Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- The pool server's homepage (server/server.js serves it at / ; server/sw.js keeps a copy on each tablet, so it opens at
+     once even while Render is waking the server). The order: the departments; tap one; its passcode, the first time on
+     this tablet; then the Guest Book. The passcode is checked when the server answers: if it is still waking up by then,
+     the loading screen shows until it does. Each department's state on this tablet comes from /api/tablet and is kept
+     here (localStorage) for the next time the server is asleep. -->
+<style>
+  :root { --navy: #10263b; --navy-2: #1a3854; --brass: #a8864f; --brass-soft: #d9c7a3; --ivory: #fffdf9; --ink: #172636; --muted: #5d6874;
+          --edge: #c8baa1; --red: #a3291f; --ok: #2f6b4f; --ok-bg: #eef4f0; --pool: #2b7686;
+          --head: "Cormorant Garamond", Georgia, serif; --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; font: 16px/1.4 var(--font); color: var(--ink);
+         background: #eee5d5 linear-gradient(180deg, #e7eff0 0, #eef1ec 300px, #f5efe5 640px, #eee5d5 100%) no-repeat; }
+  header { background: linear-gradient(180deg, var(--navy), var(--navy-2)); border-bottom: 1px solid var(--brass); color: #fbf7ef; padding: 30px 20px 28px; text-align: center; }
+  .sub { font-size: 10.5px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--brass); }
+  header .sub { color: var(--brass-soft); }
+  header h1 { margin: 6px 0 0; font: 600 46px/1.1 var(--head); }
+  main { max-width: 880px; margin: 0 auto; padding: 26px 16px 40px; }
+  h2 { margin: 0; font: 600 28px/1.2 var(--head); text-align: center; }
+  .hint { text-align: center; margin: 6px 0 22px; font-size: 14px; color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .tile { display: flex; gap: 14px; align-items: center; padding: 18px; min-height: 96px; background: var(--ivory); border: 1px solid var(--edge);
+          border-top: 2px solid var(--brass); border-radius: 6px; color: var(--ink); text-decoration: none; box-shadow: 0 1px 2px rgba(16,38,59,.05), 0 6px 18px rgba(16,38,59,.06); }
+  .tile:hover, .tile:focus-visible { border-color: #ad9d80; box-shadow: 0 1px 2px rgba(16,38,59,.06), 0 10px 24px rgba(16,38,59,.1); outline: none; }
+  .tile svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--pool); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .tile b { display: block; font: 600 23px/1.15 var(--head); }
+  .tile small { display: block; margin-top: 4px; min-height: 18px; font-size: 13px; color: var(--muted); }
+  .tile.in small { color: var(--ok); font-weight: 600; }
+  .tile.off { opacity: .62; }
+  .tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 3px; background: var(--ok-bg); color: var(--ok); font: 600 10px/1.5 var(--font);
+         letter-spacing: .1em; text-transform: uppercase; vertical-align: middle; }
+  .foot { margin-top: 28px; text-align: center; font-size: 13px; } .foot a { color: var(--muted); }
+  /* the passcode */
+  #pass { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: linear-gradient(#10263b, #1a3854 34%, #eef1ec 34%, #eee5d5); }
+  #pass form { width: 100%; max-width: 400px; background: var(--ivory); border: 1px solid var(--edge); border-top: 2px solid var(--brass); border-radius: 6px;
+               padding: 26px 24px; box-shadow: 0 10px 30px rgba(16, 38, 59, .18); }
+  #pass h1 { margin: 4px 0 6px; font: 600 32px/1.1 var(--head); } #pass p { margin: 0 0 18px; color: var(--muted); }
+  #pass label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+  #pass input { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--edge); border-radius: 4px; background: #fff; color: var(--ink); }
+  #pass input:focus { outline: 2px solid var(--navy); border-color: var(--navy); }
+  #pass button[type=submit] { width: 100%; margin-top: 18px; padding: 13px; border: 0; border-radius: 4px; background: var(--navy); color: var(--ivory); font: inherit;
+           font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 14px; cursor: pointer; }
+  #pass .err { margin: 14px 0 0; color: var(--red); font-weight: 600; }
+  .back { display: inline-block; margin-bottom: 14px; padding: 0; border: 0; background: none; color: var(--navy); font: 600 14px var(--font); cursor: pointer; }
+  /* the loading screen, while the server wakes up */
+  #loading { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; text-align: center; color: #fbf7ef;
+             background: radial-gradient(120% 80% at 50% 0%, #22466a 0%, var(--navy-2) 45%, var(--navy) 100%); }
+  #loading .box { max-width: 440px; }
+  #loading .sub { color: var(--brass-soft); font-size: 11px; letter-spacing: .34em; }
+  #loading h1 { margin: 8px 0 26px; font: 600 48px/1 var(--head); }
+  .ring { position: relative; width: 92px; height: 92px; margin: 0 auto 26px; }
+  .ring > svg { width: 100%; height: 100%; animation: turn 1.6s linear infinite; }
+  .ring circle { fill: none; stroke-width: 2.4; } .ring .trk { stroke: rgba(217, 199, 163, .18); }
+  .ring .arc { stroke: var(--brass); stroke-linecap: round; stroke-dasharray: 70 230; }
+  .wave { position: absolute; inset: 0; display: grid; place-items: center; }
+  .wave svg { width: 40px; height: 40px; fill: none; stroke: var(--brass-soft); stroke-width: 1.6; stroke-linecap: round; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  #what { font: 600 26px/1.2 var(--head); }
+  #note { margin: 8px 0 0; color: rgba(251, 247, 239, .78); font-size: 14px; }
+  #again { margin-top: 20px; padding: 11px 18px; border: 1px solid rgba(217, 199, 163, .6); border-radius: 4px; background: transparent; color: #fbf7ef;
+           font: 600 12px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .ring > svg { animation: none; } }
+</style>
+</head>
+<body>
+<div id="home">
+  <header><div class="sub">Pool &amp; Beach Operations</div><h1>Guest Book</h1></header>
+  <main><h2>Choose your department</h2>
+    <p class="hint">The first time on this tablet it asks for the department's passcode, then remembers it.</p>
+    <nav class="tiles" aria-label="Departments" id="tiles"></nav>
+    <p class="foot"><a href="/admin">Admin</a></p></main>
+</div>
+<div id="pass" hidden>
+  <form method="post" action="/login" id="pf">
+    <button type="button" class="back" id="back">← All departments</button>
+    <div class="sub">Guest Book</div><h1 id="pname"></h1>
+    <p id="pnote"></p>
+    <input type="hidden" name="dept" id="pdept">
+    <div id="pfields"><label for="pc">Passcode</label>
+      <input id="pc" name="passcode" type="password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button></div>
+    <p class="err" role="alert" id="perr" hidden></p>
+  </form>
+</div>
+<div id="loading" hidden role="status" aria-live="polite"><div class="box">
+  <div class="sub">Pool &amp; Beach Operations</div><h1>Guest Book</h1>
+  <div class="ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46"/></svg>
+    <div class="wave"><svg viewBox="0 0 24 24"><path d="M3 10c2 0 2-1.6 4.5-1.6S9.5 10 12 10s2.5-1.6 4.5-1.6S19 10 21 10"/><path d="M3 15c2 0 2-1.6 4.5-1.6S9.5 15 12 15s2.5-1.6 4.5-1.6S19 15 21 15"/></svg></div></div>
+  <div id="what"></div>
+  <p id="note"></p>
+  <button type="button" id="again" hidden>Try again</button>
+</div></div>
+<script>
+(function () {
+  "use strict";
+  var DEPTS = /*DEPARTMENTS*/[];                         // [{ id, name, kind }], filled in by the server
+  var ICONS = {
+    pool: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15c2 0 2-1.5 4-1.5S8 15 10 15s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M2 19c2 0 2-1.5 4-1.5S8 19 10 19s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M8 12V5a2 2 0 0 1 4 0M16 12V5a2 2 0 0 0-4 0M8 8h8"/></svg>',
+    beach: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 18 0z"/><path d="M12 11v9M7.5 11C8 7 10 4 12 2M16.5 11C16 7 14 4 12 2"/><path d="M3 21h18"/></svg>'
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var byId = {}; DEPTS.forEach(function (d) { byId[d.id] = d; });
+  // This tablet's departments: "in" (signed in), "pass" (needs its passcode), "off" (no passcode yet). Kept for when
+  // the server is asleep; the server's answer replaces it.
+  var tablet = { states: {}, last: "" }, fresh = false;
+  try { var saved = JSON.parse(localStorage.getItem("gb-tablet") || "null"); if (saved && saved.states) tablet = saved; } catch (e) {}
+
+  function paint() {
+    $("tiles").innerHTML = DEPTS.map(function (d) {
+      var st = tablet.states[d.id] || "", line = st === "in" ? "✓ Signed in on this tablet" : st === "off" ? "Not set up yet" : st === "pass" ? "Passcode needed" : "";
+      return '<a class="tile ' + st + '" href="/d/' + d.id + '" data-dept="' + d.id + '">' + ICONS[d.kind] + '<span><b>' + esc(d.name)
+        + (d.id === tablet.last ? '<span class="tag">Last used</span>' : "") + "</b><small>" + line + "</small></span></a>";
+    }).join("");
+  }
+
+  // ---- Is the Guest Book server up? Asked at once (which also wakes it), then every 2 seconds until it answers. ----
+  var up = false, waiters = [];
+  function whenUp(fn) { if (up) fn(); else waiters.push(fn); }
+  // Open a department's Guest Book: the server has just answered, so the helper waits for this page however long it takes.
+  function go(url) {
+    var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (sw) sw.postMessage("gb-ready");
+    setTimeout(function () { location.href = url; }, 30);
+  }
+  function check() {
+    var ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(function () { ctl.abort(); }, 5000);
+    fetch("/healthz", { cache: "no-store", signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok || r.headers.get("x-guest-book") !== "1") throw new Error("not yet");
+      return r.text();
+    }).then(function (txt) {
+      if (txt.trim() !== "ok") throw new Error("not yet");
+      return fetch("/api/tablet", { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
+        tablet = { states: j.states || {}, last: j.last || "" }; fresh = true;
+        try { localStorage.setItem("gb-tablet", JSON.stringify(tablet)); } catch (e) {}
+        if (!$("home").hidden) paint();
+        up = true;
+        // Tapped before the server answered, and this tablet turns out to be signed in there: no passcode needed.
+        var asked = byId[$("pdept").value];
+        if (!$("pass").hidden && asked && tablet.states[asked.id] === "in" && !$("pc").value) enter(asked);
+        var w = waiters; waiters = []; w.forEach(function (fn) { fn(); });
+      });
+    }).catch(function () { setTimeout(check, 2000); });
+  }
+
+  // ---- The three screens ----
+  function show(which) { $("home").hidden = which !== "home"; $("pass").hidden = which !== "pass"; $("loading").hidden = which !== "loading"; }
+  var started = 0, timer = null;
+  function loading(d) {
+    $("what").textContent = "Opening " + d.name + "…";
+    started = Date.now(); say(); clearInterval(timer); timer = setInterval(say, 1000);
+    show("loading");
+  }
+  function say() {
+    var s = (Date.now() - started) / 1000, note = $("note");
+    if (!navigator.onLine) note.textContent = "This tablet is offline. The Guest Book opens as soon as it's back online.";
+    else if (s > 120) { note.textContent = "This is taking longer than usual. Check the tablet's Wi-Fi."; $("again").hidden = false; }
+    else if (s > 40) note.textContent = "Almost there…";
+    else note.textContent = "Waking up the Guest Book. This can take up to a minute.";
+  }
+  function enter(d) {                                       // into the department's Guest Book, once the server is up
+    if (!up) loading(d);
+    whenUp(function () { go("/d/" + d.id); });
+  }
+  function passcode(d, err) {
+    $("pname").textContent = d.name; $("pdept").value = d.id;
+    var off = fresh && tablet.states[d.id] === "off";
+    $("pnote").textContent = off ? "" : "Type " + d.name + "'s passcode. This tablet remembers it for 30 days.";
+    $("pfields").hidden = off;
+    $("perr").hidden = !(err || off);
+    $("perr").textContent = err || (off ? d.name + " doesn't have a passcode yet. Ask your admin to set one." : "");
+    $("pc").value = "";
+    show("pass");
+    if (!off) setTimeout(function () { $("pc").focus(); }, 30);
+  }
+  function open(d, fromLink) {
+    tablet.last = d.id;
+    if (tablet.states[d.id] === "in" && !fromLink) { enter(d); return; }
+    passcode(d);
+    if (location.search !== "?d=" + d.id) history.pushState({ d: d.id }, "", "/?d=" + d.id);
+  }
+  function home() { clearInterval(timer); show("home"); paint(); }
+
+  $("tiles").addEventListener("click", function (e) {
+    var a = e.target.closest("[data-dept]"); if (!a) return;
+    e.preventDefault(); open(byId[a.dataset.dept]);
+  });
+  $("back").addEventListener("click", function () { if (history.state && history.state.d) history.back(); else { history.replaceState(null, "", "/"); home(); } });
+  window.addEventListener("popstate", function () { var d = byId[new URLSearchParams(location.search).get("d")]; if (d) passcode(d); else home(); });
+  $("again").addEventListener("click", function () { location.reload(); });
+  // The passcode: checked when the server answers. If it isn't up yet, the loading screen shows until it is.
+  $("pf").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var d = byId[$("pdept").value], pc = $("pc").value;
+    if (!d || !pc) return;
+    if (!up) loading(d);
+    whenUp(function () {
+      fetch("/api/sign-in", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ dept: d.id, passcode: pc }) })
+        .then(function (r) {
+          if (r.ok) {                                       // signed in here now: kept for the next time the server is asleep
+            tablet.states[d.id] = "in"; tablet.last = d.id;
+            try { localStorage.setItem("gb-tablet", JSON.stringify(tablet)); } catch (x) {}
+            go("/d/" + d.id); return;
+          }
+          return r.json().catch(function () { return {}; }).then(function (j) { clearInterval(timer); passcode(d, j.message || "That passcode isn't right."); });
+        }, function () { clearInterval(timer); passcode(d, "Can't reach the pool's server — try again."); });
+    });
+  });
+
+  // Opened at /?d=<department> (the server sends a tablet there when that department needs its passcode) or, when
+  // the server was asleep, at /d/<department> itself: that department straight away.
+  var m = /^\/d\/([a-z-]+)/.exec(location.pathname), q = new URLSearchParams(location.search).get("d");
+  var start = (m && byId[m[1]]) || byId[q];
+  paint();
+  if (start) {
+    if (q) { tablet.states[start.id] = tablet.states[start.id] === "off" ? "off" : "pass"; open(start, true); }
+    else open(start);
+  }
+  check();
+  window.addEventListener("online", function () { if (!up) check(); });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
+})();
+</script>
+</body>
+</html>

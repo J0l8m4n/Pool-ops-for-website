@@ -41,12 +41,12 @@ const SESSION_DAYS = 30, ADMIN_HOURS = 12, LISTS_MINUTES = 5;
 
 // ---- Departments: one account and one tablet each. The Guest Book page has the same list (DEPARTMENTS there). ----
 const DEPARTMENTS = [
-  { id: "res-north", name: "Residential Pool (North)" },
-  { id: "res-south", name: "Residential Pool (South)" },
-  { id: "main", name: "Main Pool" },
-  { id: "tranquility", name: "Tranquility Pool" },
-  { id: "beach-guest", name: "Beach Guest Side" },
-  { id: "beach-res", name: "Beach Residential Side" }
+  { id: "res-north", name: "Residential Pool (North)", kind: "pool" },
+  { id: "res-south", name: "Residential Pool (South)", kind: "pool" },
+  { id: "main", name: "Main Pool", kind: "pool" },
+  { id: "tranquility", name: "Tranquility Pool", kind: "pool" },
+  { id: "beach-guest", name: "Beach Guest Side", kind: "beach" },
+  { id: "beach-res", name: "Beach Residential Side", kind: "beach" }
 ];
 const DEPT = Object.fromEntries(DEPARTMENTS.map(d => [d.id, d]));
 // Whose a document is: a department's own check-ins ("checkins/<day>/entries" is the Main Pool's, as before departments;
@@ -147,32 +147,43 @@ const isHttps = req => req.headers["x-forwarded-proto"] === "https" || !!req.soc
 const escHtml = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // The sign-in pages, in the Guest Book's colors.
-const pageStyle = `<style>
-  :root { --navy: #10263b; --brass: #a8864f; --ink: #172636; --muted: #5d6874; --edge: #c8baa1; --red: #a3291f; }
+const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">`;
+const pageStyle = `${FONTS}<style>
+  :root { --navy: #10263b; --navy-2: #1a3854; --brass: #a8864f; --brass-soft: #d9c7a3; --ivory: #fffdf9; --ink: #172636; --muted: #5d6874;
+          --edge: #c8baa1; --red: #a3291f; --ok: #2f6b4f; --ok-bg: #eef4f0; --pool: #2b7686;
+          --head: "Cormorant Garamond", Georgia, serif; --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; font: 16px/1.4 var(--font);
          color: var(--ink); background: linear-gradient(#10263b, #1a3854 34%, #eef1ec 34%, #eee5d5); }
-  form { width: 100%; max-width: 380px; background: #fffdf9; border: 1px solid var(--edge); border-top: 2px solid var(--brass); border-radius: 6px;
+  form { width: 100%; max-width: 400px; background: var(--ivory); border: 1px solid var(--edge); border-top: 2px solid var(--brass); border-radius: 6px;
          padding: 26px 24px; box-shadow: 0 10px 30px rgba(16, 38, 59, .18); }
-  h1 { margin: 0 0 4px; font: 600 30px/1.1 "Cormorant Garamond", Georgia, serif; } p { margin: 0 0 18px; color: var(--muted); }
+  .sub { font-size: 10.5px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--brass); }
+  h1 { margin: 4px 0 6px; font: 600 32px/1.1 var(--head); } p { margin: 0 0 18px; color: var(--muted); }
   label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
   input, select { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--edge); border-radius: 4px; background: #fff; color: var(--ink); }
   input:focus, select:focus { outline: 2px solid var(--navy); border-color: var(--navy); }
-  button { width: 100%; margin-top: 18px; padding: 13px; border: 0; border-radius: 4px; background: var(--navy); color: #fffdf9; font: inherit;
+  button { width: 100%; margin-top: 18px; padding: 13px; border: 0; border-radius: 4px; background: var(--navy); color: var(--ivory); font: inherit;
            font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 14px; cursor: pointer; }
   .err { margin: 14px 0 0; color: var(--red); font-weight: 600; }
+  .back { display: inline-block; margin-bottom: 14px; color: var(--navy); font-size: 14px; font-weight: 600; text-decoration: none; }
 </style>`;
-const loginPage = (msg = "", dept = "main") => `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in · Guest Book</title>${pageStyle}</head><body>
+// Each page registers the loading-screen helper (server/sw.js): from then on, while Render wakes the server, the tablet
+// shows the Guest Book's own loading screen instead of Render's.
+const SW_REG = `<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});</script>`;
+// A department's passcode, for a tablet without JavaScript (home.html asks for it itself).
+const passcodePage = (d, msg = "", setUp = true) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escHtml(d.name)} · Guest Book</title>${pageStyle}</head><body>
 <form method="post" action="/login">
-  <h1>Guest Book</h1><p>Pool &amp; beach operations · staff only</p>
-  <label for="dept">Department</label>
-  <select id="dept" name="dept">${DEPARTMENTS.map(d => `<option value="${d.id}"${d.id === dept ? " selected" : ""}>${escHtml(d.name)}</option>`).join("")}</select>
+  <a class="back" href="/">← All departments</a>
+  <div class="sub">Guest Book</div><h1>${escHtml(d.name)}</h1>
+  ${setUp ? `<p>Type ${escHtml(d.name)}'s passcode. This tablet remembers it for 30 days.</p>
+  <input type="hidden" name="dept" value="${d.id}">
   <label for="pc">Passcode</label>
   <input id="pc" name="passcode" type="password" autocomplete="current-password" autofocus required>
-  <button type="submit">Sign in</button>
+  <button type="submit">Sign in</button>` : ""}
   ${msg ? `<p class="err" role="alert">${msg}</p>` : ""}
-</form></body></html>`;
+</form>${SW_REG}</body></html>`;
 const adminLoginPage = (msg = "", off = false) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin · Guest Book</title>${pageStyle}</head><body>
 <form method="post" action="/admin/login">
@@ -188,8 +199,13 @@ const adminLoginPage = (msg = "", off = false) => `<!doctype html><html lang="en
 function createApp({ store, passcode, adminPasscode = "", secret, pages = {} }) {
   if (!passcode && !adminPasscode) throw new Error("STAFF_PASSCODE is not set");
   const page = pages.app || fs.readFileSync(path.join(__dirname, "app.html"), "utf8");
-  const appFor = dept => page.replace("</head>", `<script>window.GB_DEPT = ${JSON.stringify(dept)};</script><script src="/gb-db.js"></script></head>`);
+  const appFor = dept => page.replace("</head>", `<script>window.GB_DEPT = ${JSON.stringify(dept)};</script><script src="/gb-db.js"></script></head>`)
+    .replace(/<\/body>(?![\s\S]*<\/body>)/, SW_REG + "</body>");
   const client = fs.readFileSync(path.join(__dirname, "gb-db.js"), "utf8");
+  // The homepage (departments, passcode, loading screen), drawn on the tablet so it opens while Render wakes the server.
+  const homeHtml = (pages.home || fs.readFileSync(path.join(__dirname, "home.html"), "utf8"))
+    .replace("/*DEPARTMENTS*/[]", JSON.stringify(DEPARTMENTS).replace(/</g, "\\u003c"));
+  const sw = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8").replace("/*DEPARTMENTS*/[]", JSON.stringify(Object.fromEntries(DEPARTMENTS.map(d => [d.id, d.name]))));
   const adminHtml = pages.admin || fs.readFileSync(path.join(__dirname, "admin.html"), "utf8");
   const demoPath = path.join(ROOT, "demo", "index.html");
   const demo = pages.demo !== undefined ? pages.demo : fs.existsSync(demoPath) ? fs.readFileSync(demoPath, "utf8") : null;
@@ -244,7 +260,7 @@ function createApp({ store, passcode, adminPasscode = "", secret, pages = {} }) 
 
   const send = (res, status, body, type = "text/plain; charset=utf-8", extra = {}) => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff",
-      "referrer-policy": "same-origin", "x-frame-options": "DENY", ...extra });
+      "referrer-policy": "same-origin", "x-frame-options": "DENY", "x-guest-book": "1", ...extra });
     res.end(body);
   };
   const html = (res, status, body, extra) => send(res, status, body, "text/html; charset=utf-8", extra);
@@ -270,36 +286,78 @@ function createApp({ store, passcode, adminPasscode = "", secret, pages = {} }) 
     const url = new URL(req.url, "http://x"), route = url.pathname;
     if (route === "/healthz") return send(res, 200, "ok");
 
-    // ---- Tablets: sign in as a department ----
-    const hint = DEPT[cookies(req).gb_dept_hint] ? cookies(req).gb_dept_hint : "main";
-    if (route === "/login" && req.method === "GET") return html(res, 200, loginPage("", hint));
-    if (route === "/login" && req.method === "POST") {
-      const form = new URLSearchParams(await readBody(req));
-      const id = DEPT[form.get("dept")] ? form.get("dept") : "main", given = form.get("passcode") || "";
-      if (blocked(req)) return html(res, 429, loginPage("Too many wrong passcodes. Try again in 15 minutes.", id));
-      const key = deptKey(id);
-      if (!key) return html(res, 401, loginPage(`${escHtml(DEPT[id].name)} doesn't have a passcode yet. Ask your admin to set one.`, id));
-      if (!key.check(given)) { failed(req); return html(res, 401, loginPage("That passcode isn't right.", id)); }
+    // ---- Tablets: the departments on the homepage, each signed in once per tablet ----
+    const c = cookies(req), last = DEPT[c.gb_dept_hint] ? c.gb_dept_hint : "";
+    // A tablet keeps one sign-in per department it has opened (gb_d_<department>, 30 days); a sign-in from before this
+    // (gb_staff) still counts for its department.
+    const unlocked = id => !!DEPT[id] && (sessionDept(c["gb_d_" + id]) === id || sessionDept(c.gb_staff) === id);
+    if (route === "/sw.js") return send(res, 200, sw, "text/javascript; charset=utf-8", { "cache-control": "no-cache" });
+    if (route === "/" && req.method === "GET") return html(res, 200, homeHtml);
+    // This tablet's departments for the homepage: signed in here, passcode needed, or no passcode yet.
+    if (route === "/api/tablet" && req.method === "GET")
+      return json(res, 200, { last, states: Object.fromEntries(DEPARTMENTS.map(d => [d.id, unlocked(d.id) ? "in" : deptKey(d.id) ? "pass" : "off"])) });
+    const dm = /^\/d\/([a-z-]+)\/?$/.exec(route);
+    if (dm && req.method === "GET") {
+      const d = DEPT[dm[1]];
+      if (!d) return send(res, 404, "Not found");
+      if (unlocked(d.id)) { seen.set(d.id, Date.now()); return html(res, 200, appFor(d.id)); }
+      return send(res, 303, "", "text/plain", { location: "/?d=" + d.id });     // the homepage asks for its passcode
+    }
+    // The homepage's passcode: { dept, passcode } as JSON; the answer sets this tablet's sign-in for that department.
+    if (route === "/api/sign-in" && req.method === "POST") {
+      if (!fromPage(req)) return json(res, 403, { code: "permission_denied", message: "not from the Guest Book" });
+      const body = await readJson(req).catch(() => ({})) || {}, d = DEPT[body.dept];
+      if (!d) return json(res, 400, { code: "invalid_argument", message: "No such department" });
+      if (blocked(req)) return json(res, 429, { code: "resource_exhausted", message: "Too many wrong passcodes. Try again in 15 minutes." });
+      const key = deptKey(d.id);
+      if (!key) return json(res, 403, { code: "not_set_up", message: `${d.name} doesn't have a passcode yet. Ask your admin to set one.` });
+      if (!key.check(String(body.passcode || ""))) { failed(req); return json(res, 401, { code: "wrong_passcode", message: "That passcode isn't right." }); }
       failures.delete(clientIp(req));
       const expires = Date.now() + SESSION_DAYS * 86400000;
-      return send(res, 303, "", "text/plain", { location: "/", "set-cookie": [
-        cookie(req, "gb_staff", deptToken(id, key.fp, version(id), expires), SESSION_DAYS * 86400),
-        cookie(req, "gb_dept_hint", id, 365 * 86400)] });
+      return json(res, 200, { ok: true, dept: d.id }, { "set-cookie": [
+        cookie(req, "gb_d_" + d.id, deptToken(d.id, key.fp, version(d.id), expires), SESSION_DAYS * 86400),
+        cookie(req, "gb_dept_hint", d.id, 365 * 86400)] });
     }
-    if (route === "/logout") return send(res, 303, "", "text/plain", { location: "/login", "set-cookie": "gb_staff=; Path=/; Max-Age=0" });
+    if (route === "/login" && req.method === "GET") {
+      const id = url.searchParams.get("dept");
+      return send(res, 303, "", "text/plain", { location: DEPT[id] ? "/d/" + id : "/" });
+    }
+    if (route === "/login" && req.method === "POST") {
+      const form = new URLSearchParams(await readBody(req));
+      const d = DEPT[form.get("dept")] || DEPT.main, given = form.get("passcode") || "";
+      if (blocked(req)) return html(res, 429, passcodePage(d, "Too many wrong passcodes. Try again in 15 minutes."));
+      const key = deptKey(d.id);
+      if (!key) return html(res, 401, passcodePage(d, `${escHtml(d.name)} doesn't have a passcode yet. Ask your admin to set one.`, false));
+      if (!key.check(given)) { failed(req); return html(res, 401, passcodePage(d, "That passcode isn't right.")); }
+      failures.delete(clientIp(req));
+      const expires = Date.now() + SESSION_DAYS * 86400000;
+      return send(res, 303, "", "text/plain", { location: "/d/" + d.id, "set-cookie": [
+        cookie(req, "gb_d_" + d.id, deptToken(d.id, key.fp, version(d.id), expires), SESSION_DAYS * 86400),
+        cookie(req, "gb_dept_hint", d.id, 365 * 86400)] });
+    }
+    // Sign out of one department on this tablet (or of all of them), back to the homepage.
+    if (route === "/logout") {
+      const id = url.searchParams.get("dept"), out = DEPT[id] ? [id] : DEPARTMENTS.map(d => d.id);
+      const clear = out.map(x => `gb_d_${x}=; Path=/; Max-Age=0`);
+      if (!DEPT[id] || sessionDept(c.gb_staff) === id) clear.push("gb_staff=; Path=/; Max-Age=0");
+      return send(res, 303, "", "text/plain", { location: "/", "set-cookie": clear });
+    }
+    if (route === "/index.html") return send(res, 303, "", "text/plain", { location: "/" });
+    if (route === "/gb-db.js") return send(res, 200, client, "text/javascript; charset=utf-8");      // no secrets in it
 
     // ---- The admin page ----
     if (route === "/admin" || route.startsWith("/admin/")) return handleAdmin(req, res, url, route);
 
-    // Everything else needs a department's sign-in.
-    const dept = sessionDept(cookies(req).gb_staff);
+    // Everything else needs a department's sign-in: the one the page asks for (?dept=), or, for a page opened before
+    // departments had their own sign-ins, the tablet's earlier one.
+    const asked = url.searchParams.get("dept");
+    const dept = asked ? (unlocked(asked) ? asked : null) : sessionDept(c.gb_staff) || (unlocked("main") ? "main" : null)
+      || (route.startsWith("/demo") ? DEPARTMENTS.map(d => d.id).find(unlocked) || null : null);
     if (!dept) {
       if (route.startsWith("/api/")) return json(res, 401, { code: "unauthenticated", message: "Sign in again" });
-      return send(res, 303, "", "text/plain", { location: "/login" });
+      return send(res, 303, "", "text/plain", { location: DEPT[asked] ? "/d/" + asked : "/" });
     }
     seen.set(dept, Date.now());
-    if (route === "/" || route === "/index.html") return html(res, 200, appFor(dept));
-    if (route === "/gb-db.js") return send(res, 200, client, "text/javascript; charset=utf-8");
     if ((route === "/demo/" || route === "/demo/index.html") && demo) return html(res, 200, demo);
     if (route === "/demo") return send(res, 301, "", "text/plain", { location: "/demo/" });
 

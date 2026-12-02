@@ -983,6 +983,9 @@
   .demo-dept select { font: 600 12px/1.2 var(--font-label); letter-spacing: 0; text-transform: none; padding: 5px 6px; border-radius: 3px;
                       border: 1px solid rgba(217,199,163,.5); background: var(--navy-2); color: #f3ecdf; }
   .lists-row .g-link { margin-left: auto; }
+  a.dept-link { display: block; text-decoration: none; }
+  a.dept-link span { opacity: .7; }
+  a.dept-link:hover, a.dept-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
   /* phone: a smaller title so the header stays on one line */
   @media (max-width: 600px) {
     h1 { font-size: 30px; white-space: nowrap; }
@@ -1847,7 +1850,11 @@ function startServerFeeds() {
   document.getElementById("saveNote").textContent = "Saved to the pool's database and shared by every tablet.";
   document.querySelector(".backup .acts").insertAdjacentHTML("beforeend", `<button class="act" id="signOutBtn">Sign out of ${esc(DEPT.name)}</button>`);
   document.getElementById("signOutBtn").addEventListener("click", () => openSheet({ title: `Sign this tablet out of ${DEPT.name}?`, focus: false,
-    html: "<p>It needs a department's passcode to sign in again.</p>", saveLabel: "Sign out", onSave() { location.href = "/logout"; } }));
+    html: `<p>${esc(DEPT.name)} asks for its passcode again on this tablet. Other departments signed in here stay signed in.</p>`,
+    saveLabel: "Sign out", onSave() { location.href = "/logout?dept=" + DEPT.id; } }));
+  // On the pool's server, the department's name in the header goes back to the departments.
+  const sub = document.getElementById("deptName");
+  if (sub) sub.outerHTML = `<a class="brand-sub dept-link" id="deptName" href="/" title="Choose another department">${esc(DEPT.name)} <span aria-hidden="true">· Switch</span></a>`;
   document.getElementById("savedRules").textContent = "Saved automatically at main pool check-in, in the pool's database and shared by every tablet. "
     + "Guests with no main pool check-in for a week, or past their check-out date, move to Archived. Hotel guests you've added preferences to stay here.";
   document.getElementById("archRules").textContent = "Guests with no main pool check-in for a week, or past their check-out date. Nothing here is deleted, and checking them in again moves them back.";
@@ -3734,8 +3741,8 @@ async function withListsPassword(what, then) {
   if (SERVER) {
     let st;
     try {
-      const r = await fetch("/api/lists-status", { credentials: "same-origin", cache: "no-store" });
-      if (r.status === 401) { location.href = "/login"; return; }
+      const r = await fetch("/api/lists-status?dept=" + DEPT.id, { credentials: "same-origin", cache: "no-store" });
+      if (r.status === 401) { location.href = "/d/" + DEPT.id; return; }
       st = await r.json();
     } catch (e) { toast("Can't reach the pool's server — try again"); return; }
     if (!st.required) { then(); return; }
@@ -3746,11 +3753,11 @@ async function withListsPassword(what, then) {
     onSave(v) {
       if (DEMO) { if (v.pw !== "demo") return "That password isn't right."; setTimeout(then); return ""; }
       const err = t => { if (sheetCfg) document.getElementById("sheetErr").textContent = t; };
-      fetch("/api/lists-unlock", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: v.pw }) })
+      fetch("/api/lists-unlock?dept=" + DEPT.id, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: v.pw }) })
         .then(async r => {
           if (r.ok) { closeSheet(); then(); return; }
           const j = await r.json().catch(() => ({}));
-          if (j.code === "unauthenticated") { location.href = "/login"; return; }
+          if (j.code === "unauthenticated") { location.href = "/d/" + DEPT.id; return; }
           err(j.message || "That password isn't right.");
         }, () => err("Can't reach the pool's server — try again"));
       return "Checking the password…";

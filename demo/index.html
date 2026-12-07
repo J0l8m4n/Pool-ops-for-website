@@ -1038,15 +1038,21 @@
   .viz-table th, .viz-table td { padding: 4px 8px; border-bottom: 1px solid var(--hair); text-align: left; }
   .viz-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
   /* Add guest: a guest with no room number, flagged in yellow until verified */
-  :root { --unv: #e9b824; --unv-ink: #3a2c00; --unv-bg: #fbf1cf; --unv-text: #6b4f00; --unv-line: #ecd28a; }
+  :root { --unv: #e9b824; --unv-ink: #3a2c00; --unv-bg: #fbf1cf; --unv-text: #6b4f00; --unv-line: #ecd28a;
+          --nodb-bg: #eceff3; --nodb-text: #3d4b5c; --nodb-line: #cfd6df; }
   .add-guest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -4px 0 14px; }
   .add-guest .act { flex: none; border-color: var(--edge); }
   .add-guest span { color: var(--muted); font-size: 13.5px; }
   .pill.unv, .ov-badge.unv { background: var(--unv-bg); color: var(--unv-text); border: 1px solid var(--unv-line); }
+  .pill.nodb, .ov-badge.nodb { background: var(--nodb-bg); color: var(--nodb-text); border: 1px solid var(--nodb-line); }
+  .gcard.here-mini .pill.nodb { white-space: nowrap; }
+  .nodb-word { color: var(--nodb-text); }
   .g-room.unv { background: var(--unv-bg); color: var(--unv-text); }
   .ov-room.unv { background: var(--unv); color: var(--unv-ink); }
   .gcard.unv:not(.needs) { border-left: 3px solid var(--unv); }
-  .gcard.here-mini .pill.unv { margin-left: 2px; white-space: nowrap; }
+  .gcard.here-mini .g-line.has-tags { flex-wrap: wrap; row-gap: 6px; }
+  .gcard.here-mini .mini-tags { order: 5; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+  .gcard.here-mini .pill.unv { white-space: nowrap; }
   .unv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
   .unv-word { color: var(--unv-text); }
   .seat.s-unv rect { fill: var(--unv); stroke: none; }
@@ -1057,7 +1063,8 @@
   .sr-unv { font-size: inherit; font-weight: 500; }
   .sp-unv { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: 0 30px 8px 0; padding: 6px 9px;
             border-radius: 4px; background: var(--unv-bg); color: var(--unv-text); border: 1px solid var(--unv-line); font-size: 13px; font-weight: 600; }
-  [data-theme="dark"] { --unv: #d6a92e; --unv-ink: #1d1600; --unv-bg: #2e2610; --unv-text: #e9cb6c; --unv-line: #5c4a1c; }
+  [data-theme="dark"] { --unv: #d6a92e; --unv-ink: #1d1600; --unv-bg: #2e2610; --unv-text: #e9cb6c; --unv-line: #5c4a1c;
+                        --nodb-bg: #1e2b39; --nodb-text: #b9c5d2; --nodb-line: #34475a; }
   /* phone: a smaller title so the header stays on one line */
   @media (max-width: 600px) {
     h1 { font-size: 30px; white-space: nowrap; }
@@ -2817,13 +2824,13 @@ function checkedCards() {
       const nm = g ? guestPerson(g) : firstLast(e.name), unv = isUnverified(e);
       const cel = celebrating(g);
       return `<div class="gcard here-mini${e.need ? " needs" : ""}${cel ? " celeb" : ""}${unv ? " unv" : ""}" data-hexpand="${esc(e.key)}" tabindex="0" role="button" aria-expanded="false"
-          ${cel ? 'title="Celebration on today\'s list" ' : ""}aria-label="${esc(nm)}${cel ? ", celebrating" : ""}${unv ? ", no room number, " + UNV_NOTE.toLowerCase() : ""}${e.need ? ", needs " + esc(e.need.what) : ""}. Show details">
-        <div class="g-line"><span class="g-name">${esc(nm)}</span>${unv ? `<span class="pill unv">${UNV_ROOM} · Not yet verified</span>` : ""}${departBtn(e.key, nm)}<span class="g-more" aria-hidden="true"></span></div></div>`;
+          ${cel ? 'title="Celebration on today\'s list" ' : ""}aria-label="${esc(nm)}${cel ? ", celebrating" : ""}${unv ? (noRoom(e) ? ", no room number" : "") + ", " + UNV_NOTE.toLowerCase() : ""}${notInDb(e) ? ", " + NODB.toLowerCase() : ""}${e.need ? ", needs " + esc(e.need.what) : ""}. Show details">
+        <div class="g-line${unv || notInDb(e) ? " has-tags" : ""}"><span class="g-name">${esc(nm)}</span>${departBtn(e.key, nm)}<span class="g-more" aria-hidden="true"></span>${unv || notInDb(e) ? `<span class="mini-tags">${unv ? `<span class="pill unv">${noRoom(e) ? UNV_ROOM + " · " : ""}Not yet verified</span>` : ""}${notInDb(e) ? `<span class="pill nodb">${NODB}</span>` : ""}</span>` : ""}</div></div>`;
     }
     const hide = `${departBtn(e.key, g ? guestPerson(g) : firstLast(e.name))}<button class="g-link" data-hcollapse="${esc(e.key)}">Hide details</button>`;
     return g ? guestCard(g, { hideBtn: hide })
       : `<div class="gcard in${e.need ? " needs" : ""}${isUnverified(e) ? " unv" : ""}"><div class="g-top"><div class="g-who"><div class="g-name">${esc(e.name)}</div><div class="g-rm"><span class="g-room${isUnverified(e) ? " unv" : ""}">${esc(e.room)}</span>${guestsTag(entryGuests(e))}</div>
-       ${isUnverified(e) ? `<div class="unv-line"><span class="pill unv">${UNV_NOTE}</span><button type="button" class="g-link" data-verify="${esc(e.key)}">Verify</button></div>` : ""}
+       ${isUnverified(e) || notInDb(e) ? `<div class="unv-line">${isUnverified(e) ? `<span class="pill unv">${UNV_NOTE}</span>` : ""}${notInDb(e) ? `<span class="pill nodb">${NODB}</span>` : ""}${isUnverified(e) ? `<button type="button" class="g-link" data-verify="${esc(e.key)}">Verify</button>` : ""}</div>` : ""}
        ${e.seat ? `<div class="g-seat">${esc(seatText(e.seat))}</div>` : ""}</div>
        <button class="ci-btn done" data-ci="${esc(e.key)}">✓ ${esc(tStr(e.at))}</button></div>${serviceHTML(e.key, e)}<div class="g-foot">${hide}</div></div>`;
   });
@@ -3119,10 +3126,10 @@ function seatingChartHTML(all) {
     ${seats}${names.join("")}</svg>`;
   const two = [...occ.values()].some(l => l.length > 1);
   const unv = all.some(isUnverified);
-  const key = `<div class="chart-key" aria-hidden="true"><span><i class="k-open"></i>Open</span><span><i class="k-in"></i>Taken</span><span><i class="k-need"></i>Needs service</span>${unv ? `<span><i class="k-unv"></i>${UNV_ROOM} · not yet verified</span>` : ""}${two ? `<span><i class="k-two"></i>Entered for two parties</span>` : ""}</div>`;
+  const key = `<div class="chart-key" aria-hidden="true"><span><i class="k-open"></i>Open</span><span><i class="k-in"></i>Taken</span><span><i class="k-need"></i>Needs service</span>${unv ? `<span><i class="k-unv"></i>Not yet verified</span>` : ""}${two ? `<span><i class="k-two"></i>Entered for two parties</span>` : ""}</div>`;
   // The same, as text: each section's parties in seat order, then anyone the chart can't place.
   const seatLine = e => [e.seat && e.seat.chairNos ? (/[,&\s\-–]/.test(e.seat.chairNos.trim()) ? "Chairs " : "Chair ") + e.seat.chairNos.trim() : "", dbText(e.seat)].filter(Boolean).join(" · ");
-  const row = (e, seatTxt) => { const w = who(e); return `<button type="button" class="sr-row${e.need ? " need" : ""}${isUnverified(e) ? " unv" : ""}" data-full="${esc(e.key)}"><span class="sr-seat">${esc(seatTxt)}</span><span class="sr-who">${esc(w.last)}, ${esc(w.room)}${isUnverified(e) ? ' <small class="sr-unv">· not yet verified</small>' : ""}${w.n ? ` <small class="sr-ppl" title="${guestsTitle(w.n)}">· ${guestsTxt(w.n)}</small>` : ""}${e.need ? ` · needs ${esc(e.need.what)}` : ""}</span></button>`; };
+  const row = (e, seatTxt) => { const w = who(e); return `<button type="button" class="sr-row${e.need ? " need" : ""}${isUnverified(e) ? " unv" : ""}" data-full="${esc(e.key)}"><span class="sr-seat">${esc(seatTxt)}</span><span class="sr-who">${esc(w.last)}, ${esc(w.room)}${isUnverified(e) ? ' <small class="sr-unv">· not yet verified</small>' : ""}${notInDb(e) ? ' <small class="sr-unv">· not in the database</small>' : ""}${w.n ? ` <small class="sr-ppl" title="${guestsTitle(w.n)}">· ${guestsTxt(w.n)}</small>` : ""}${e.need ? ` · needs ${esc(e.need.what)}` : ""}</span></button>`; };
   // Available chairs: every open chair and day bed, by section, as runs ("1-4, 7, 8"), first in the list.
   const runs = ns => { const out = []; for (let i = 0; i < ns.length;) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
     out.push(j - i >= 2 ? `${ns[i]}-${ns[j]}` : ns.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
@@ -3154,6 +3161,7 @@ function seatPopHTML(sid, list, byKey) {
   const parties = list.map(e => {
     const g = byKey.get(e.key), fam = g ? gbMatch(g) : (e.gb ? findFam(e.gb) : null);
     const tags = [];
+    if (notInDb(e)) tags.push(`<span class="pill nodb">${NODB}</span>`);
     if (g && g.vipCode) tags.push(`<span class="pill vip">VIP ${esc(g.vipCode)}</span>`);
     if (celebrating(g)) tags.push('<span class="pill celeb">Celebration</span>');
     if ((g && (g.notes || []).some(n => WARNING.test(n))) || famWarnings(fam).length) tags.push('<span class="pill warnf">Warning on file</span>');
@@ -3168,7 +3176,7 @@ function seatPopHTML(sid, list, byKey) {
       });
     }
     return `<div class="sp-party">
-      ${isUnverified(e) ? `<div class="sp-unv"><span>${UNV_ROOM} · ${UNV_NOTE}</span><button type="button" class="g-link" data-verify="${esc(e.key)}">Verify</button></div>` : ""}
+      ${isUnverified(e) ? `<div class="sp-unv"><span>${noRoom(e) ? UNV_ROOM + " · " : ""}${UNV_NOTE}</span><button type="button" class="g-link" data-verify="${esc(e.key)}">Verify</button></div>` : ""}
       <div class="sp-head"><b class="sp-name">${esc(g ? guestPerson(g) : firstLast(e.name))}</b><span class="g-room${g && g.src === "res" ? " res" : ""}${isUnverified(e) ? " unv" : ""}">${esc(g ? roomLabel(g) : e.room)}</span>${guestsTag(partyGuests(e, g))}</div>
       <div class="sp-seat">${esc([seatText(e.seat), e.party].filter(Boolean).join(" · "))}</div>
       ${e.need ? `<div class="sp-need">Needs ${esc(e.need.what)} · since ${esc(tStr(e.need.at))}</div>` : ""}
@@ -3312,7 +3320,7 @@ function checklistText(rows) {
   if (!rows) {
     const byKey = new Map(allGuests().map(g => [gKey(g), g]));
     rows = hereNow().sort((a, b) => a.at.localeCompare(b.at))
-      .map(e => { const g = byKey.get(e.key); return { name: shortLast(e, g), room: isUnverified(e) ? UNV_ROOM + " (yet to be verified)" : roomShort(e, g), need: e.need, seat: e.seat }; });
+      .map(e => { const g = byKey.get(e.key); return { name: shortLast(e, g), room: notInDb(e) ? addedRoom(e) : roomShort(e, g), need: e.need, seat: e.seat }; });
   }
   const lines = checklistLines(rows);
   return (DEMO ? "*DEMO – FICTIONAL GUESTS*\n" : "") + `*${hourLabel(new Date())} Guest/Resident Check In*\n(🚫): In need of Service\n(✅): Service Provided\n\n*${DEPT.name}*\n` + (lines.length ? lines.join("\n") : "No guest");
@@ -3444,7 +3452,8 @@ function openGuest(k) {
   const status = !g ? "Not on today's lists" : g.src === "hotel" ? "St. Regis hotel guest" : (g.type || "Resident") + (g.tower ? " · " + g.tower + " Tower" : "");
   const badges = [];
   elsewhere(k).forEach(x => badges.push(`<span class="ov-badge away">${esc(awayText(x))}</span>`));
-  if (isUnverified(ci)) badges.push(`<span class="ov-badge unv">${UNV_ROOM} · ${UNV_NOTE}</span>`);
+  if (isUnverified(ci)) badges.push(`<span class="ov-badge unv">${noRoom(ci) ? UNV_ROOM + " · " : ""}${UNV_NOTE}</span>`);
+  if (notInDb(ci)) badges.push(`<span class="ov-badge nodb">${NODB}</span>`);
   if (g && g.vipCode) badges.push(`<span class="ov-badge vip">VIP ${esc(g.vipCode)}</span>`);
   if (blocked) badges.push('<span class="ov-badge no">No pool access · short-term rental</span>');
   if (warns.length) badges.push('<span class="ov-badge no">Warning on file</span>');
@@ -3456,7 +3465,7 @@ function openGuest(k) {
   const list = (arr, cls = "") => `<ul class="ov-list ${cls}">${arr.map(x => `<li>${x}</li>`).join("")}</ul>`;
   const served = (ci && ci.served) || [];
   const html = `
-    <div class="ov-head"><div class="ov-room ${g && g.src === "res" ? "res" : ""}${isUnverified(ci) ? " unv" : ""}">${esc(g ? (g.src === "hotel" ? (g.room || "TBA") : g.room) : isUnverified(ci) ? "?" : roomShort(ci, null))}${partyGuests(ci, g) ? `<small title="${guestsTitle(partyGuests(ci, g))}">${guestsTxt(partyGuests(ci, g))}</small>` : ""}</div>
+    <div class="ov-head"><div class="ov-room ${g && g.src === "res" ? "res" : ""}${isUnverified(ci) ? " unv" : ""}">${esc(g ? (g.src === "hotel" ? (g.room || "TBA") : g.room) : noRoom(ci) ? "?" : roomShort(ci, null))}${partyGuests(ci, g) ? `<small title="${guestsTitle(partyGuests(ci, g))}">${guestsTxt(partyGuests(ci, g))}</small>` : ""}</div>
       <div><div class="ov-status">${esc(status)}</div><div class="ov-badges">${badges.join("")}</div></div></div>
     <div class="ov-grid">
       ${row("Arrival", g ? (fmtDay(g.arrive) || (g.src === "res" ? "Resident" : "")) : "")}
@@ -3675,47 +3684,85 @@ function seatFromForm(v) {
   return { seat: Object.keys(seat).length ? seat : null };
 }
 
-// ---- Add guest: a guest with no room number (not on today's list yet), checked in now and verified later ----
-// Their check-in has no list entry behind it: key "u-…", unverified: true, the last name if given (else "Guest") and
-// "No room #". Until verified they are flagged everywhere they show: Here now, the hourly checklist ("No room # (yet to
-// be verified)"), the seat bubble, their details, and yellow seats on the seating chart. Verify adds the room number.
-const UNV_ROOM = "No room #", UNV_NOTE = "Guest has yet to be verified";
+// ---- Add guest: a guest who isn't on today's lists, checked in now and verified later ----
+// The last name and room number if known. When both match a guest on today's lists, that guest is checked in instead.
+// Otherwise the check-in has no list entry behind it (key "u-…"): it shows "Not in the database" wherever it shows, and
+// until Verify, "Guest has yet to be verified" too, with yellow seats on the seating chart and both notes on the hourly
+// checklist ("1502 (yet to be verified, not in the database)", or "No room # (…)" without a room number). Verify takes
+// the room number; if the guest is on today's lists after all, the check-in becomes theirs.
+const UNV_ROOM = "No room #", UNV_NOTE = "Guest has yet to be verified", NODB = "Not in the database";
 const isUnverified = e => !!e && e.unverified === true;
+const notInDb = e => !!e && String(e.key || "").startsWith("u-");
+const noRoom = e => !!e && e.room === UNV_ROOM;
+// A typed room: "1502" or "Rm 1502" is a hotel room, "N1204" a residence unit.
+function typedRoom(v) {
+  const r = String(v || "").replace(/\s+/g, "").replace(/^rm\.?/i, "").toUpperCase();
+  return !r ? null : /^[A-Z]/.test(r) ? { room: r, label: r, src: "res" } : { room: r, label: "Rm " + r, src: "hotel" };
+}
+// The guest on today's lists with this room and last name, if any.
+const listMatch = (last, r) => last && r ? allGuests().find(g => g.src !== "club" && String(g.room || "").toUpperCase() === r.room
+  && lastNames(g).includes(last.toLowerCase())) || null : null;
+// The checklist's room for an added guest, with what's still to do.
+function addedRoom(e) {
+  const notes = [isUnverified(e) ? "yet to be verified" : "", notInDb(e) ? "not in the database" : ""].filter(Boolean);
+  const r = noRoom(e) ? UNV_ROOM : roomShort(e, null);
+  return notes.length ? `${r} (${notes.join(", ")})` : r;
+}
 function addGuest() {
-  openSheet({ title: "Add guest", values: { last: "", chairs: "", section: "", chairNos: "", daybeds: "", by: "" },
-    fields: [{ k: "last", label: "Last name (if known)", ph: "e.g. Blossomgane" }, ...SEAT_FORM.map(f => f.k === "chairs" ? { ...f, sep: true } : f)],
-    intro: `<p class="seat-intro">No room number: they're checked in now and flagged as <b class="unv-word">${UNV_NOTE.toLowerCase()}</b> until you verify them.</p>`,
+  openSheet({ title: "Add guest", values: { last: "", room: "", chairs: "", section: "", chairNos: "", daybeds: "", by: "" },
+    fields: [{ k: "last", label: "Last name (if known)", ph: "e.g. Blossomgane" }, { k: "room", label: "Room or unit number (if known)", ph: "e.g. 1502, or N1204 for a residence" },
+      ...SEAT_FORM.map(f => f.k === "chairs" ? { ...f, sep: true } : f)],
+    intro: `<p class="seat-intro">For a guest who isn't on today's lists: they're checked in now, marked <b class="nodb-word">${NODB.toLowerCase()}</b>, and flagged as <b class="unv-word">${UNV_NOTE.toLowerCase()}</b> until you verify them.</p>`,
     saveLabel: "Check in",
     onSave(v) {
       const r = seatFromForm(v);
       if (r.err) return r.err;
-      const last = titleCase(String(v.last || "").replace(/\s+/g, " ").trim()).slice(0, 60);
+      const last = titleCase(String(v.last || "").replace(/\s+/g, " ").trim()).slice(0, 60), room = typedRoom(v.room);
+      // On today's lists after all: check in that guest.
+      const g = listMatch(last, room);
+      if (g) {
+        const lk = gKey(g);
+        if (CHECKINS[lk]) return `${gName(g)} (${roomLabel(g)}) is on today's list and already checked in. Find them with the search above.`;
+        setTimeout(() => { checkIn(lk, g, r.seat); toast(`On today's list: ✓ ${gName(g)} checked in`); });
+        return "";
+      }
       const k = "u-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      const e = { key: k, src: "unverified", unverified: true, name: last || "Guest", room: UNV_ROOM, party: "", at: new Date().toISOString(), date: DAY_KEY };
+      const e = { key: k, src: "unverified", unverified: true, name: last || "Guest", room: room ? room.label : UNV_ROOM, party: "", at: new Date().toISOString(), date: DAY_KEY };
       if (r.seat) e.seat = r.seat;
       CHECKINS[k] = e;
       writeCi(k, e);
-      toast(`✓ ${e.name} checked in · ${UNV_NOTE.toLowerCase()}`);
+      toast(`✓ ${e.name} checked in · ${NODB.toLowerCase()}`);
       render(qEl.value);
     } });
 }
 // Verify: the room number (and the last name, if it wasn't known); the warning comes off.
 function verifyGuest(k) {
   const e = CHECKINS[k]; if (!isUnverified(e)) return;
-  openSheet({ title: "Verify · " + e.name, values: { last: e.name === "Guest" ? "" : e.name, room: "" },
+  openSheet({ title: "Verify · " + e.name, values: { last: e.name === "Guest" ? "" : e.name, room: noRoom(e) ? "" : roomShort(e, null) },
     fields: [{ k: "last", label: "Last name" }, { k: "room", label: "Room or unit number", ph: "e.g. 1205, or N1204 for a residence" }],
-    intro: `<p class="seat-intro">${UNV_NOTE}. Add their room number once you have it.</p>`,
+    intro: `<p class="seat-intro">${UNV_NOTE}. Check their room number and last name. If they're on today's lists, the check-in becomes theirs.</p>`,
     saveLabel: "Verify",
     onSave(v) {
-      const room = String(v.room || "").replace(/\s+/g, "").toUpperCase(), last = titleCase(String(v.last || "").replace(/\s+/g, " ").trim()).slice(0, 60);
+      const room = typedRoom(v.room), last = titleCase(String(v.last || "").replace(/\s+/g, " ").trim()).slice(0, 60);
       if (!room) return "Enter the room or unit number.";
       if (!last) return "Enter their last name.";
       const cur = CHECKINS[k]; if (!cur) return;
-      const res = /^[A-Z]/.test(room);
-      Object.assign(cur, { name: last, room: res ? room : "Rm " + room, src: res ? "res" : "hotel", verifiedAt: new Date().toISOString() });
+      const g = listMatch(last, room), now = new Date().toISOString();
+      if (g) {                                           // on today's lists: the same check-in, now the listed guest's
+        const lk = gKey(g);
+        if (CHECKINS[lk]) return `${gName(g)} (${roomLabel(g)}) is already checked in. Depart this one if it's the same party.`;
+        const e = { ...cur, key: lk, src: g.src, room: roomLabel(g), name: gName(g), party: party(g), verifiedAt: now, addedAs: cur.name };
+        delete e.unverified;
+        profileAtCheckIn(g, cur.seat, e);
+        CHECKINS[lk] = e; delete CHECKINS[k]; hereOpen.delete(k);
+        writeCi(lk, e); writeCi(k, null);
+        toast(`✓ Found on today's list: ${gName(g)} · ${roomLabel(g)}`);
+        render(qEl.value); return;
+      }
+      Object.assign(cur, { name: last, room: room.label, src: room.src, verifiedAt: now });
       delete cur.unverified;
       writeCi(k, cur);
-      toast(`✓ ${last} verified · ${res ? room : "Rm " + room}`);
+      toast(`✓ ${last} verified · ${room.label} · ${NODB.toLowerCase()}`);
       render(qEl.value);
     } });
 }
@@ -3733,15 +3780,22 @@ function changeSeat(k) {
 }
 function checkIn(k, g, seat) {
   if (CHECKINS[k]) return;                       // checked in on another tablet meanwhile
-  let fam = gbMatch(g), created = false;
-  // Every main-pool check-in saves the guest under Saved guest profiles (Ocean Club members already have one).
-  if (!fam && g.src !== "club") { fam = autoProfile(g); created = true; }
   const entry = { key: k, src: g.src, room: roomLabel(g), name: gName(g),
     party: party(g), at: new Date().toISOString(), date: DAY_KEY };
   if (seat) entry.seat = seat;
+  const { fam, created } = profileAtCheckIn(g, seat, entry);
+  CHECKINS[k] = entry; writeCi(k, entry);
+  toast(`✓ ${gName(g)} checked in${seat ? " · " + seatText(seat) : ""}${created ? " · saved to Guest Book" : fam ? " · marked here in Guest Book" : ""}`);
+  render(qEl.value);
+}
+// A list guest's saved profile at check-in: made if there is none (Ocean Club members already have one), marked here
+// today, its room, check-out and this visit kept. The check-in entry gets the profile's id.
+function profileAtCheckIn(g, seat, entry) {
+  let fam = gbMatch(g), created = false;
+  // Every main-pool check-in saves the guest under Saved guest profiles (Ocean Club members already have one).
+  if (!fam && g.src !== "club") { fam = autoProfile(g); created = true; }
   if (fam) entry.gb = fam.id;
   if (created) entry.autoGb = true;
-  CHECKINS[k] = entry; writeCi(k, entry);
   if (fam && !here.has(fam.id)) { here.add(fam.id); saveHere(); }
   if (fam) {
     let changed = created;
@@ -3754,8 +3808,7 @@ function checkIn(k, g, seat) {
     if (seat) { fam.lastSeat = seat; changed = true; }          // offered as the starting point next visit
     if (changed) saveFamily(fam);
   }
-  toast(`✓ ${gName(g)} checked in${seat ? " · " + seatText(seat) : ""}${created ? " · saved to Guest Book" : fam ? " · marked here in Guest Book" : ""}`);
-  render(qEl.value);
+  return { fam, created };
 }
 // A profile made automatically at check-in: name, room, who's sharing, and the stay's check-out date.
 // "auto" stays true until someone adds preferences or edits it; only auto profiles are ever cleared (see pruneProfiles).
